@@ -1,0 +1,2180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>个人健康看板</title>
+  <style>:root {
+  color-scheme: light;
+  --page: #f3f6fa;
+  --paper: #fff;
+  --ink: #172b43;
+  --text: #354e67;
+  --muted: #60738a;
+  --line: #dfe7f0;
+  --accent: #176e69;
+  --soft: #e8f3f1;
+  --shadow: 0 1px 2px #1e3a5811;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-size: 16px;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); margin: 0; }
+button, select { font: inherit; }
+a { text-decoration: none; color: inherit; }
+button, select, summary { cursor: pointer; }
+button { color: inherit; }
+:focus-visible { outline: 2px solid #217f78; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+.hidden, [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 100vh; }
+.side { position: sticky; top: 0; align-self: start; height: 100dvh; display: flex; flex-direction: column; padding: 30px 17px 22px; border-right: 1px solid var(--line); background: var(--paper); }
+.brand { width: fit-content; display: flex; align-items: center; gap: 11px; margin: 0 8px; font-size: 1.13rem; font-weight: 750; letter-spacing: .025em; white-space: nowrap; }
+.brand-icon { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 11px; color: white; background: #176c67; }
+.brand-icon .icon { width: 24px; height: 24px; }
+.nav { display: grid; gap: 6px; margin-top: 40px; }
+.nav a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 11px; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 570; white-space: nowrap; }
+.nav a:hover { background: #f0f5f8; color: var(--ink); }
+.nav a[aria-current] { background: #e6f2ef; color: #116159; font-weight: 720; }
+.side-foot { margin: auto 5px 0; padding: 17px 4px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .81rem; }
+.side-foot div { display: flex; align-items: center; gap: 7px; }
+.side-foot .icon { width: 16px; height: 16px; }
+.side-foot p { font-size: .75rem; margin: 7px 0 0 23px; }
+.main { width: 100%; max-width: 1540px; margin: 0 auto; padding: 33px clamp(23px, 3vw, 48px) 40px; }
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 23px; }
+h1 { font-size: clamp(1.8rem, 2.9vw, 2.45rem); line-height: 1.23; font-weight: 770; letter-spacing: -.032em; }
+.page-head p { margin-top: 7px; color: var(--muted); font-size: .93rem; line-height: 1.45; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.page-actions .button, .import-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.page-actions .button .icon, .import-primary .icon { width: 16px; height: 16px; }
+.cutoff { display: flex; align-items: center; gap: 7px; flex: none; padding: 8px 11px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: .83rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.cutoff .icon { width: 16px; height: 16px; }
+.range-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #d9e7e5; border-radius: 13px; background: #eaf3f2; padding: 9px 13px; }
+.range-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; font-size: .88rem; }
+.range-info strong { color: #244f53; font-weight: 700; }
+.range-info span { color: var(--muted); font-size: .83rem; font-variant-numeric: tabular-nums; }
+.period, .selectors { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.period { padding: 3px; border-radius: 9px; border: 1px solid #d9e6e4; background: #e0ecea; flex: none; }
+.period button, .selector { min-height: 31px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #466170; font-size: .84rem; font-weight: 630; white-space: nowrap; }
+.period button { min-width: 55px; }
+.period button:hover { background: #eef7f5; color: #135b54; }
+.period button[aria-pressed="true"] { background: #fff; color: #125d57; box-shadow: var(--shadow); }
+.section-title { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; margin: 23px 0 11px; }
+h2 { font-size: 1.12rem; line-height: 1.4; font-weight: 750; letter-spacing: -.009em; }
+h3 { font-size: .95rem; line-height: 1.45; font-weight: 690; }
+.section-title > span, .subtitle { color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 11px; }
+.card { display: block; width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: var(--shadow); text-align: left; }
+button.card:hover, button.card[aria-pressed="true"], a.card:hover { border-color: var(--metric, #8baaa8); }
+.card-name { display: flex; align-items: center; gap: 7px; font-weight: 690; color: var(--text); font-size: .86rem; }
+.card-icon { display: grid; place-items: center; width: 31px; height: 31px; flex: none; border-radius: 8px; background: var(--tint); color: var(--metric); }
+.card-icon .icon { width: 17px; height: 17px; }
+.card-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; min-width: 0; margin-top: 10px; }
+.card-value strong { font-size: clamp(1.3rem, 2vw, 1.9rem); font-weight: 760; line-height: 1.12; white-space: nowrap; letter-spacing: -.032em; }
+.card-value small { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 8px; color: var(--muted); font-size: .77rem; }
+.status, .fact-label { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; border-radius: 5px; color: #795419; background: #fff1d7; padding: 2px 6px; font-weight: 640; white-space: nowrap; }
+.status.neutral { background: #edf2f7; color: #4e6480; }
+.status.confirmed { background: #e6f2ed; color: #17674f; }
+.panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow); }
+.import-empty { display: flex; align-items: flex-start; gap: 18px; padding: clamp(20px, 4vw, 38px); }
+.import-empty h2 { font-size: 1.24rem; }
+.import-empty p { margin-top: 7px; color: var(--muted); line-height: 1.6; }
+.import-empty .import-primary { min-height: 42px; margin-top: 15px; color: white; background: var(--accent); border-color: var(--accent); font-size: .88rem; }
+.import-empty .import-primary:hover { background: #115d58; }
+.import-tile { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 13px; color: var(--accent); background: var(--soft); }
+.import-tile svg { width: 26px; height: 26px; }
+.import-privacy { display: flex; align-items: center; gap: 6px; font-size: .81rem; }
+.import-privacy .icon { width: 15px; height: 15px; }
+.workbook-feedback { margin: 0 0 12px; padding: 9px 12px; border: 1px solid #d9e7e5; border-radius: 8px; color: #244f53; background: #eaf3f2; font-size: .88rem; }
+.workbook-feedback[data-error] { color: #80384b; background: #fff1f3; border-color: #efd6df; }
+.nutrition-today { margin-top: 15px; }
+.nutrition-today > .panel-head { align-items: center; }
+.nutrition-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; margin: 12px 18px; }
+.nutrient { min-width: 0; padding: 8px 9px; border-radius: 8px; background: #f5f7fa; }
+.nutrient dt { font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.nutrient dd { display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.nutrient strong { font-size: 1rem; }
+.nutrient small { color: var(--muted); font-size: .71rem; }
+.nutrition-extra { margin: 0 18px 9px; border-top: 1px solid var(--line); }
+.nutrition-extra summary { display: flex; align-items: center; gap: 4px; min-height: 31px; width: fit-content; color: var(--text); font-size: .8rem; font-weight: 650; list-style: none; }
+.nutrition-extra summary::-webkit-details-marker { display: none; }
+.nutrition-extra .icon { width: 15px; height: 15px; }
+.nutrition-extra[open] .icon { transform: rotate(180deg); }
+.nutrition-group { margin: 7px 0 12px; }
+.nutrition-group .nutrition-grid { margin: 6px 0 0; }
+.content-grid { display: grid; grid-template-columns: minmax(0, 2.04fr) minmax(248px, 1fr); gap: 14px; margin-top: 15px; align-items: start; }
+.panel-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 17px 18px 0; }
+.panel-head .subtitle { margin-top: 4px; }
+.trend-head { flex-direction: column; gap: 11px; }
+.trend-head > div:first-child { width: 100%; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.selectors { width: 100%; padding-bottom: 1px; }
+.selector { padding: 0 9px; background: #f3f6f9; border-color: #e9eef3; white-space: normal; }
+.selector:hover { border-color: #aabfc3; }
+.selector[aria-pressed="true"] { background: #e6f2ef; color: #126159; border-color: #d4e9e4; }
+.chart-host { height: 231px; margin: 10px 16px 0; position: relative; min-width: 0; }
+.health-chart { display: block; width: 100%; height: 100%; }
+.health-chart-tick { font-size: 12px; fill: #5e7188; }
+.health-tooltip { position: absolute; z-index: 2; min-width: 105px; max-width: min(270px, 95%); border: 1px solid #324d69; border-radius: 8px; background: #1b3048; color: #fff; padding: 7px 9px; font-size: .76rem; box-shadow: 0 4px 12px #1128402a; pointer-events: none; }
+.health-tooltip-date { font-weight: 660; margin-bottom: 3px; }
+.health-tooltip-row { display: flex; align-items: baseline; gap: 5px; }
+.health-tooltip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 10px; flex: none; }
+.health-tooltip-value { margin-left: auto; white-space: nowrap; }
+.health-chart-empty { display: grid; place-items: center; height: 100%; margin: 0; color: var(--muted); background: #f8fafc; border-radius: 9px; font-size: .9rem; }
+.chart-foot { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 5px 12px; margin: 0 18px; padding: 9px 0 13px; color: var(--muted); font-size: .77rem; line-height: 1.45; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.legend-entry { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend-mark { width: 14px; height: 3px; flex: none; border-radius: 3px; background: var(--metric); }
+.legend-mark.hollow { height: 8px; width: 8px; border: 1.5px solid #697c92; background: #fff; border-radius: 50%; }
+.insight-body { display: grid; gap: 12px; padding: 14px 18px 15px; }
+.coverage-row { display: grid; gap: 5px; }
+.coverage-label { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; color: var(--text); font-size: .85rem; }
+.coverage-label strong { font-weight: 650; }
+.coverage-label span { font-size: .79rem; color: var(--muted); white-space: nowrap; }
+.meter { height: 5px; border-radius: 5px; background: #edf2f7; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--metric); border-radius: 5px; }
+.callout { display: grid; gap: 5px; border: 1px solid #f1e3c7; background: #fdf8ed; border-radius: 9px; padding: 10px 11px; font-size: .83rem; color: #694f26; line-height: 1.55; }
+.callout strong { font-size: .84rem; font-weight: 750; }
+.callout p { margin: 0; }
+.fact { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: .85rem; color: var(--muted); }
+.fact strong { font-weight: 700; color: var(--ink); text-align: right; }
+.panel-table { margin-top: 14px; overflow: hidden; }
+.panel-table .panel-head { padding-bottom: 13px; align-items: center; }
+.table-wrap { overflow: auto; }
+.scroll-note { display: none; }
+table { width: 100%; border-collapse: collapse; color: var(--text); font-size: .86rem; font-variant-numeric: tabular-nums; text-align: left; }
+table.wide { min-width: 630px; }
+th, td { padding: 10px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+th { white-space: nowrap; background: #f5f8fb; font-weight: 650; }
+th small { color: var(--muted); font-size: .72rem; font-weight: 500; margin-left: 3px; }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+td:first-child { white-space: nowrap; font-weight: 630; }
+td { overflow-wrap: anywhere; }
+td .status { margin-left: 4px; }
+td .status:first-child { margin-left: 0; }
+.empty-row { text-align: center; color: var(--muted); font-weight: 500 !important; padding: 22px; }
+.button, .field select { min-height: 34px; border: 1px solid #dce5ef; border-radius: 8px; padding: 0 11px; background: #fff; color: var(--text); font-size: .83rem; font-weight: 650; white-space: nowrap; }
+.button:hover, .field select:hover { border-color: #9cb4c4; }
+.field { position: relative; display: flex; align-items: center; flex: none; }
+.field select { appearance: none; padding-right: 28px; }
+.field .icon { position: absolute; width: 15px; height: 15px; right: 7px; pointer-events: none; color: var(--muted); }
+.sources { margin-top: 17px; font-size: .85rem; color: var(--muted); }
+.sources summary { display: flex; align-items: center; width: fit-content; gap: 7px; min-height: 38px; font-weight: 650; list-style: none; }
+.sources summary::-webkit-details-marker { display: none; }
+.sources .icon { width: 17px; height: 17px; }
+.sources .caret { width: 14px; height: 14px; }
+.sources[open] .caret { transform: rotate(180deg); }
+.sources p { margin: 6px 0; max-width: 76ch; line-height: 1.6; }
+.card-value, .card-meta, .coverage-label, .fact { font-variant-numeric: tabular-nums; }
+@media (max-width: 1200px) {
+  .shell { grid-template-columns: 174px minmax(0, 1fr); }
+  .side { padding-inline: 12px; }
+  .main { padding-inline: 24px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+  .card { padding-inline: 10px; }
+}
+@media (max-width: 930px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { z-index: 5; height: auto; padding: 9px 18px; border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { margin: 0; font-size: .94rem; gap: 7px; }
+  .brand-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .brand-icon .icon { width: 18px; height: 18px; }
+  .nav { display: flex; gap: 3px; margin: 0; overflow: auto; scrollbar-width: thin; }
+  .nav a { min-height: 36px; padding: 0 8px; gap: 4px; font-size: .81rem; }
+  .nav .icon { width: 14px; height: 14px; }
+  .side-foot { display: none; }
+  .main { padding-top: 24px; }
+  .nutrition-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 675px) {
+  .side { display: block; padding: 8px 12px 3px; }
+  .brand { margin-bottom: 5px; }
+  .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 4px; }
+  .nav a { min-height: 31px; justify-content: center; padding: 0 3px; font-size: .79rem; }
+  .nav .icon { display: none; }
+  .main { padding-inline: 13px; }
+  .page-head { align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
+  .cutoff { min-height: 31px; padding: 4px 8px; }
+  .content-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .range-bar { flex-wrap: wrap; padding: 9px; }
+  .period { width: 100%; }
+  .period button { min-width: 0; flex: 1; }
+  .section-title { margin-top: 18px; }
+  .panel-head { padding-inline: 13px; }
+  .chart-host { height: 215px; margin-inline: 10px; }
+  .chart-foot { margin-inline: 13px; }
+  .insight-body { padding-inline: 13px; }
+  .nutrition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 13px; }
+  .nutrition-extra { margin-inline: 13px; }
+  .scroll-note { display: inline; }
+  table.wide :is(th, td):first-child:not([colspan]) { position: sticky; z-index: 1; left: 0; box-shadow: 1px 0 var(--line); background: var(--paper); }
+  table.wide th:first-child { background: #f5f8fb; }
+}
+
+.diet-view {
+  margin-top: 15px;
+  padding: 16px 18px 18px;
+}
+.diet-view-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+  margin-bottom: 13px;
+}
+.diet-date-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .83rem;
+}
+.diet-date-select select {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: .84rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.diet-date-select select:hover { border-color: #9cb4c4; }
+.diet-body {
+  display: grid;
+  grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  align-items: start;
+  gap: 12px;
+}
+.diet-pane {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+}
+.diet-score { background: #f6faf9; }
+.diet-score-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 11px;
+  padding: 8px 0 11px;
+}
+.diet-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.diet-total strong {
+  font-size: clamp(1.7rem, 2.8vw, 2.35rem);
+  color: var(--accent);
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+.diet-total span, .diet-version, .diet-status, .diet-meal-count {
+  color: var(--muted);
+  font-size: .78rem;
+}
+.diet-tags, .diet-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.diet-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #fff1d7;
+  color: #795419;
+  font-size: .75rem;
+  font-weight: 640;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.diet-badge[data-confirmed] { color: #17674f; background: #e6f2ed; }
+.diet-dimensions {
+  display: grid;
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.diet-dimension { display: grid; gap: 4px; }
+.diet-dimension > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--text);
+  font-size: .82rem;
+  line-height: 1.4;
+}
+.diet-dimension strong {
+  color: var(--ink);
+  font-size: .79rem;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.diet-dimension-track {
+  display: block;
+  height: 4px;
+  border-radius: 5px;
+  background: #e2edea;
+  overflow: hidden;
+}
+.diet-dimension-track span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #4f9587;
+}
+.diet-factors-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.diet-meal-count { margin: 6px 0 9px; }
+.diet-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.diet-fact {
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: #f5f7fa;
+  font-variant-numeric: tabular-nums;
+}
+.diet-fact dt {
+  color: var(--muted);
+  font-size: .77rem;
+  line-height: 1.35;
+}
+.diet-fact dd {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: .94rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.diet-factor-notes, .diet-detail-copy {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .79rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.diet-details {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.diet-details summary {
+  width: fit-content;
+  min-height: 29px;
+  padding-top: 8px;
+  color: var(--text);
+  font-size: .81rem;
+  font-weight: 650;
+}
+.diet-detail-copy { margin: 4px 1px 0; }
+.diet-detail-copy strong, .diet-cell-stack strong {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--text);
+  font-weight: 650;
+}
+.diet-table-wrap {
+  margin-top: 7px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.diet-meal-table {
+  min-width: 625px;
+  font-size: .77rem;
+  line-height: 1.5;
+}
+.diet-meal-table :is(th, td) { padding: 7px 8px; }
+.diet-meal-table th { border-top: 0; }
+.diet-cell-stack { display: grid; gap: 3px; }
+.diet-empty, .diet-range-empty {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.45;
+}
+@media (max-width: 800px) {
+  .diet-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 675px) {
+  .diet-view { padding: 13px; }
+  .diet-pane { padding: 10px; }
+}
+</style>
+</head>
+<body>
+  <svg class="hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.7 14.1A9 9 0 0 1 9.9 3.3 9 9 0 1 0 20.7 14.1Z"/></symbol>
+    <symbol id="i-steps" viewBox="0 0 24 24"><path d="M13.8 11.5c-.8-2.2 0-5.8 2.2-7s4.2 1 4 3.2-1.7 4.7-3.4 5.1c-1.1.3-2.4-.3-2.8-1.3ZM4 12.5c-1-1.9-.5-5.6 1.8-6.5s4 1.3 4.1 3.2-1 4.2-2.7 4.7c-1.3.4-2.5-.1-3.2-1.4Zm10.4 4c.3-1 1.5-1.5 2.5-1.1 1.1.4 1.4 1.5 1 2.4s-1.4 1.4-2.4 1.1c-1-.4-1.4-1.5-1.1-2.4ZM6 18.1c.3-1 1.4-1.5 2.5-1.2 1 .4 1.4 1.5 1 2.5-.3.9-1.4 1.4-2.4 1.1-1-.4-1.5-1.5-1.1-2.4Z"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 3v6a3 3 0 0 0 6 0V3M6 3v18m13 0V3c-2 0-4 2-4 5v4h4"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.5 11a4.5 4.5 0 0 1 9 0M12 12l2-3"/></symbol>
+    <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3m-6.5 12h9"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4m-5 3h18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-source" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7m-12 5h8m-8 3h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  </svg>
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="#overview"><span class="brand-icon"><svg class="icon"><use href="#i-pulse"/></svg></span><span>健康记录</span></a>
+      <nav class="nav" id="nav" aria-label="健康指标分组"></nav>
+      <div class="side-foot">
+        <div><svg class="icon"><use href="#i-lock"/></svg>本地数据快照</div>
+        <p id="data-source">个人健康数据库</p>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="page-head">
+        <div><h1 id="page-title">个人健康看板</h1><p id="page-subtitle"></p></div>
+        <div class="page-actions">
+          <div class="cutoff" id="cutoff" hidden><svg class="icon"><use href="#i-calendar"/></svg><span id="cutoff-text"></span></div>
+          <button type="button" class="button" id="select-workbook" hidden><svg class="icon"><use href="#i-upload"/></svg>更换 Excel</button>
+        </div>
+      </header>
+      <input id="workbook-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <p id="workbook-feedback" class="workbook-feedback" role="status" hidden></p>
+      <section class="panel import-empty" id="import-empty" hidden>
+        <div class="import-tile"><svg class="icon"><use href="#i-source"/></svg></div>
+        <div>
+          <h2>打开健康数据库</h2>
+          <p>选择你的 Excel，查看睡眠、运动、营养趋势和每一天的饮食记录。</p>
+          <button type="button" class="button import-primary" id="open-workbook"><svg class="icon"><use href="#i-upload"/></svg>打开 Excel</button>
+          <p class="import-privacy"><svg class="icon"><use href="#i-lock"/></svg>文件只在这次打开的页面中读取</p>
+        </div>
+      </section>
+      <div class="range-bar" id="range-bar" hidden>
+        <div class="range-info"><strong id="range-title">记录范围</strong><span id="range-text"></span></div>
+        <div class="period" id="period" role="group" aria-label="日常记录日期范围">
+          <button type="button" data-days="7" aria-pressed="false">7 天</button>
+          <button type="button" data-days="30" aria-pressed="true">30 天</button>
+          <button type="button" data-days="90" aria-pressed="false">90 天</button>
+          <button type="button" data-days="0" aria-pressed="false">全部</button>
+        </div>
+      </div>
+      <div id="content"></div>
+      <details class="sources" id="sources" hidden>
+        <summary><svg class="icon"><use href="#i-source"/></svg>数据来源与统计口径<svg class="icon caret"><use href="#i-chevron"/></svg></summary>
+        <div id="source-notes"></div>
+      </details>
+    </main>
+  </div>
+  <script id="data" type="application/json">null</script>
+  <script>(() => {
+  "use strict";
+
+  const SVG = "http://www.w3.org/2000/svg";
+  const DAY = 86_400_000;
+  const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+  const toDay = (date) => Date.parse(date + "T00:00:00Z") / DAY;
+  const toDate = (day) => new Date(day * DAY).toISOString().slice(0, 10);
+  const shortDate = (day) => {
+    const date = new Date(day * DAY);
+    return (date.getUTCMonth() + 1) + "/" + date.getUTCDate();
+  };
+
+  function svgNode(tag, attributes = {}, text = "") {
+    const item = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+    if (text) item.textContent = text;
+    return item;
+  }
+
+  function textNode(tag, className, text) {
+    const item = document.createElement(tag);
+    item.className = className;
+    item.textContent = text;
+    return item;
+  }
+
+  function yTicks(min, max, height, zero) {
+    const span = max - min;
+    const margin = span ? span * .10 : Math.max(Math.abs(max) * .07, .25);
+    const lower = zero && min >= 0 ? 0 : min >= 0 ? Math.max(0, min - margin) : min - margin;
+    const upper = zero && max <= 0 && min < 0 ? 0 : max + margin;
+    const rawStep = (upper - lower) / (height < 190 ? 3.5 : 4.5);
+    const exponent = 10 ** Math.floor(Math.log10(rawStep));
+    const step = [1, 2, 2.5, 5, 10].map((n) => n * exponent).find((n) => n >= rawStep);
+    const start = Math.floor(lower / step) * step;
+    const end = Math.ceil(upper / step) * step;
+    return Array.from({ length: Math.round((end - start) / step) + 1 }, (_, i) => Number((start + i * step).toPrecision(10)));
+  }
+
+  function xTicks(first, last, width, yearTicks) {
+    const count = Math.min(last - first + 1, width < 360 ? 4 : width < 640 ? 6 : 8);
+    if (yearTicks) {
+      const years = [];
+      const beginYear = Number(toDate(first).slice(0, 4));
+      const endYear = Number(toDate(last).slice(0, 4));
+      const yearStep = Math.max(1, Math.ceil((endYear - beginYear + 1) / count));
+      for (let year = beginYear; year <= endYear; year += yearStep) {
+        const marker = Math.max(first, toDay(String(year).padStart(4, "0") + "-01-01"));
+        years.push({ day: marker, label: String(year) });
+      }
+      return years;
+    }
+    return Array.from({ length: count }, (_, i) => {
+      const day = count === 1 ? first : first + Math.round((last - first) * i / (count - 1));
+      return { day, label: shortDate(day) };
+    });
+  }
+
+  window.createHealthChart = (container, opts) => {
+    const first = toDay(opts.start);
+    const last = toDay(opts.end);
+    const series = opts.series.map((item) => ({
+      ...item,
+      byDay: new Map(item.points
+        .filter((point) => {
+          const day = toDay(point.date);
+          return day >= first && day <= last && Number.isFinite(point.value);
+        })
+        .map((point) => [toDay(point.date), point])),
+    }));
+    const values = series.flatMap((item) => [...item.byDay.values()].map((p) => p.value));
+    if (!values.length) {
+      const empty = textNode("p", "health-chart-empty", "所选范围内暂无记录");
+      container.replaceChildren(empty);
+      return { destroy: () => empty.remove(), select: () => {} };
+    }
+
+    if (getComputedStyle(container).position === "static") container.style.position = "relative";
+    const chart = svgNode("svg", {
+      class: "health-chart",
+      width: "100%",
+      height: "100%",
+      tabindex: "0",
+      role: "img",
+      "aria-label": series.map((item) => item.label).join("和") + "趋势图。使用方向键查看日期与数值。",
+    });
+    chart.style.display = "block";
+    const base = svgNode("g", { "aria-hidden": "true" });
+    const cursor = svgNode("g", { "aria-hidden": "true", "pointer-events": "none" });
+    chart.append(base, cursor);
+    const tooltip = textNode("div", "health-tooltip", "");
+    tooltip.setAttribute("role", "status");
+    tooltip.style.position = "absolute";
+    tooltip.style.pointerEvents = "none";
+    tooltip.style.display = "none";
+    container.replaceChildren(chart, tooltip);
+
+    const dates = [...new Set(series.flatMap((item) => [...item.byDay.keys()]))].sort((a, b) => a - b);
+    const barSeries = series.filter((item) => item.type === "bar");
+    const zero = opts.zero || barSeries.length > 0;
+    const min = Math.min(...values, ...(zero ? [0] : []));
+    const max = Math.max(...values, ...(zero ? [0] : []));
+    let geometry;
+    let marked = null;
+
+    function render() {
+      const rect = container.getBoundingClientRect();
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height || 240);
+      if (width < 80 || height < 70) return;
+      chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      const ticks = yTicks(min, max, height, zero);
+      const displayTicks = ticks.map((tick) => number.format(tick));
+      const left = Math.max(40, Math.max(...displayTicks.map((label) => label.length)) * 7 + 11);
+      const right = width - 14;
+      const top = 13;
+      const bottom = height - 28;
+      const yMin = ticks[0];
+      const yMax = ticks.at(-1);
+      const dayPadding = barSeries.length > 0 || first === last ? .5 : 0;
+      const x = (day) => left + ((day - first + dayPadding) / (last - first + dayPadding * 2)) * (right - left);
+      const y = (value) => bottom - ((value - yMin) / (yMax - yMin)) * (bottom - top);
+      const groupWidth = Math.min(26, (right - left) / Math.max(1, last - first + 1) * .75);
+      const barWidth = groupWidth / Math.max(1, barSeries.length);
+      const countLabels = xTicks(first, last, width, opts.yearTicks);
+      geometry = { left, right, top, bottom, width, x, y, barWidth };
+      base.replaceChildren();
+
+      ticks.forEach((tick, i) => {
+        const py = y(tick);
+        const baseline = i === 0 || tick === 0;
+        base.append(
+          svgNode("line", {
+            x1: left, x2: right, y1: py, y2: py, stroke: baseline ? "#dbe2eb" : "#e6ecf3",
+            "stroke-dasharray": baseline ? "" : "3 4",
+          }),
+          svgNode("text", {
+            x: left - 9, y: py, "text-anchor": "end", "dominant-baseline": "central",
+            fill: "#65738a", "font-size": 11, class: "health-chart-tick",
+          }, displayTicks[i]),
+        );
+      });
+      countLabels.forEach((tick, i) => {
+        const anchor = countLabels.length === 1 ? "middle" : i === 0 ? "start" : i === countLabels.length - 1 && tick.day >= last - 3 ? "end" : "middle";
+        base.append(svgNode("text", {
+          x: x(tick.day), y: bottom + 19, "text-anchor": anchor,
+          fill: "#65738a", "font-size": 11, class: "health-chart-tick",
+        }, tick.label));
+      });
+
+      const barCenter = (item, day) => x(day) - groupWidth / 2 + barWidth * (barSeries.indexOf(item) + .5);
+      for (const item of barSeries) {
+        for (const [day, point] of item.byDay) {
+          const py = y(point.value);
+          const axis = y(0);
+          const bx = barCenter(item, day);
+          base.append(svgNode("rect", {
+            x: bx - barWidth / 2,
+            y: Math.min(py, axis) - (point.value === 0 ? 1 : 0),
+            width: Math.max(1, barWidth - 1),
+            height: Math.max(1.5, Math.abs(py - axis)),
+            rx: Math.min(3, barWidth / 3),
+            fill: point.provisional ? "#fff" : item.color,
+            "fill-opacity": point.provisional ? ".65" : ".90",
+            stroke: point.provisional ? item.color : "none",
+            "stroke-width": 1.6,
+            "stroke-dasharray": point.provisional ? "3 2" : "",
+          }));
+        }
+      }
+      for (const item of series.filter((candidate) => candidate.type !== "bar")) {
+        const observations = [...item.byDay.keys()].sort((a, b) => a - b);
+        observations.forEach((day, index) => {
+          const point = item.byDay.get(day);
+          const previousDay = observations[index - 1];
+          const nextDay = observations[index + 1];
+          const previous = item.byDay.get(previousDay);
+          const maxGap = opts.gapDays ?? 1;
+          const joined = day - previousDay <= maxGap;
+          const nextJoined = nextDay - day <= maxGap;
+          if (previous && joined) {
+            base.append(svgNode("line", {
+              x1: x(previousDay), x2: x(day), y1: y(previous.value), y2: y(point.value),
+              stroke: item.color, "stroke-width": 2.25, "stroke-linecap": "round",
+              "stroke-dasharray": point.provisional || previous.provisional ? "3.5 3" : "",
+            }));
+          }
+          if (point.provisional || observations.length <= 37 || (!joined && !nextJoined)) {
+            base.append(svgNode("circle", {
+              cx: x(day), cy: y(point.value), r: point.provisional ? 4 : 2.65,
+              fill: point.provisional ? "#fff" : item.color,
+              stroke: item.color, "stroke-width": 1.4,
+            }));
+          }
+        });
+      }
+      drawMarker(marked);
+    }
+
+    function drawMarker(day) {
+      marked = day;
+      cursor.replaceChildren();
+      if (!geometry || day === null) {
+        tooltip.style.display = "none";
+        return;
+      }
+      const { left, right, top, bottom, width, x, y, barWidth } = geometry;
+      const px = x(day);
+      cursor.append(svgNode("line", {
+        x1: px, x2: px, y1: top, y2: bottom, stroke: "#8fa3bf", "stroke-dasharray": "4 4",
+      }));
+      tooltip.replaceChildren(textNode("strong", "health-tooltip-date", opts.yearTicks ? String(new Date(day * DAY).getUTCFullYear()) : toDate(day)));
+      for (const item of series) {
+        const point = item.byDay.get(day);
+        const value = point ? (item.format || ((n) => number.format(n)))(point.value) + (item.unit ? " " + item.unit : "") : "无记录";
+        const tipRow = textNode("div", "health-tooltip-row", "");
+        const icon = textNode("span", "health-tooltip-dot", "");
+        icon.style.background = item.color;
+        const label = textNode("span", "health-tooltip-label", item.label);
+        const labelValue = textNode("span", "health-tooltip-value", value + (point?.provisional ? "（暂定）" : ""));
+        tipRow.append(icon, label, labelValue);
+        tooltip.append(tipRow);
+        if (!point) continue;
+        const anchorX = item.type === "bar" ? px + barWidth * (barSeries.indexOf(item) - (barSeries.length - 1) / 2) : px;
+        cursor.append(svgNode("circle", {
+          cx: anchorX, cy: y(point.value), r: 4.5, fill: "#fff", stroke: item.color, "stroke-width": 2,
+        }));
+      }
+      tooltip.style.display = "block";
+      const hintX = px < (left + right) / 2 ? px + 10 : px - tooltip.offsetWidth - 10;
+      tooltip.style.left = Math.max(0, Math.min(width - tooltip.offsetWidth, hintX)) + "px";
+      tooltip.style.top = Math.max(2, Math.min(bottom - tooltip.offsetHeight, 18)) + "px";
+    }
+
+    function dayForPointer(event) {
+      if (!geometry) return null;
+      const view = chart.getBoundingClientRect();
+      const px = event.clientX - view.left;
+      if (px < geometry.left - 6 || px > geometry.right + 6) return null;
+      const distance = (date) => Math.abs(geometry.x(date) - px);
+      const nearest = dates.reduce((best, date) => distance(date) < distance(best) ? date : best, dates[0]);
+      const spacing = (geometry.right - geometry.left) / Math.max(1, last - first);
+      const tolerance = opts.yearTicks ? 30 : Math.max(12, Math.min(30, spacing / 2));
+      return distance(nearest) <= tolerance ? nearest : null;
+    }
+
+    chart.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      const day = dayForPointer(event);
+      if (day !== marked) drawMarker(day);
+    });
+    chart.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "touch") drawMarker(null);
+    });
+    chart.addEventListener("click", (event) => {
+      const day = dayForPointer(event);
+      if (day !== null) {
+        drawMarker(day);
+        opts.onSelect?.(toDate(day));
+      }
+    });
+    chart.addEventListener("blur", () => drawMarker(null));
+    chart.addEventListener("keydown", (event) => {
+      const key = event.key;
+      if (key === "Escape") return drawMarker(null);
+      if (key === "Enter" && marked !== null) {
+        event.preventDefault();
+        return opts.onSelect?.(toDate(marked));
+      }
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+      event.preventDefault();
+      const at = dates.indexOf(marked);
+      const lastIndex = dates.length - 1;
+      const next = key === "Home" ? 0 : key === "End" ? lastIndex
+        : at === -1 ? (key === "ArrowLeft" ? lastIndex : 0)
+        : Math.max(0, Math.min(lastIndex, at + (key === "ArrowLeft" ? -1 : 1)));
+      drawMarker(dates[next]);
+    });
+
+    const observer = new ResizeObserver(render);
+    observer.observe(container);
+    render();
+    return {
+      destroy() {
+        observer.disconnect();
+        chart.remove();
+        tooltip.remove();
+      },
+      select(date) {
+        const day = date ? toDay(date) : null;
+        drawMarker(dates.includes(day) ? day : null);
+      },
+    };
+  };
+})();
+</script>
+  <script>(() => {
+  "use strict";
+
+  const numbers = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
+  const unavailable = "—";
+  const isDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const text = (value) => typeof value === "string" ? value.trim() : "";
+  const amount = (value, unit = "") => Number.isFinite(value) ? numbers.format(value) + (unit ? " " + unit : "") : unavailable;
+
+  function el(tag, className, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+  }
+
+  function badge(label, confirmed = false) {
+    const node = el("span", "diet-badge", label);
+    if (confirmed) node.dataset.confirmed = "true";
+    return node;
+  }
+
+  function fieldList(entries) {
+    return el("dl", "diet-facts", ...entries.map(([label, value, unit]) => el("div", "diet-fact",
+      el("dt", "", label), el("dd", "", amount(value, unit)))));
+  }
+
+  function details(label, ...children) {
+    return el("details", "diet-details", el("summary", "", label), ...children);
+  }
+
+  function scorePanel(score) {
+    const pane = el("div", "diet-pane diet-score", el("h3", "", "饮食评分"));
+    if (!score) {
+      pane.append(el("p", "diet-empty", "该日暂无评分记录。"));
+      return pane;
+    }
+
+    const total = el("div", "diet-total", el("strong", "", amount(score.total)));
+    if (Number.isFinite(score.total)) total.append(el("span", "", "/ 100 分"));
+    else total.append(el("span", "", "总分待录"));
+    const tags = el("div", "diet-tags");
+    const status = text(score.status);
+    const version = text(score.version);
+    if (status) tags.append(badge(status, status === "已确认"));
+    if (version) tags.append(el("span", "diet-version", version));
+    pane.append(el("div", "diet-score-head", total, tags));
+
+    const dimensionRows = (score.dimensions || []).map(({ label, value, max }) => {
+      const hasMaximum = Number.isFinite(max) && max > 0;
+      const scoreText = hasMaximum ? amount(value) + " / " + amount(max) : amount(value);
+      const bar = el("span", "diet-dimension-track");
+      bar.setAttribute("aria-hidden", "true");
+      if (Number.isFinite(value) && hasMaximum) {
+        const fill = el("span", "");
+        fill.style.width = Math.max(0, Math.min(100, value / max * 100)) + "%";
+        bar.append(fill);
+      }
+      return el("li", "diet-dimension", el("div", "", el("span", "", label), el("strong", "", scoreText)), bar);
+    });
+    if (dimensionRows.length) pane.append(el("ul", "diet-dimensions", ...dimensionRows));
+
+    const rationale = text(score.reason);
+    const source = text(score.sourceNote);
+    if (rationale || source) {
+      const lines = [];
+      if (rationale) lines.push(el("p", "", el("strong", "", "评分依据"), rationale));
+      if (source) lines.push(el("p", "", el("strong", "", "来源说明"), source));
+      pane.append(details("评分依据与来源", el("div", "diet-detail-copy", ...lines)));
+    }
+    return pane;
+  }
+
+  function groupedText(items) {
+    const lines = items.filter(([, value]) => value && value !== unavailable);
+    if (!lines.length) return unavailable;
+    return el("div", "diet-cell-stack", ...lines.map(([label, value]) => el("p", "",
+      label ? el("strong", "", label) : "", value)));
+  }
+
+  function mealTable(items) {
+    const columns = ["餐次", "食物及麸质判断", "食物重量与麸质量", "咖啡因与酒精", "判断依据与备注"];
+    const headRow = el("tr", "", ...columns.map((label) => {
+      const col = el("th", "", label);
+      col.scope = "col";
+      return col;
+    }));
+    const rows = items.map((meal) => el("tr", "",
+      el("td", "", text(meal.meal) || unavailable),
+      el("td", "", groupedText([
+        ["", text(meal.foodSummary)], ["分类", text(meal.category)],
+        ["明确或高概率", text(meal.definiteFoods)], ["可能含有", text(meal.possibleFoods)],
+      ])),
+      el("td", "", groupedText([
+        ["已识别食品", amount(meal.identifiedFoodGrams, "g")],
+        ["实际麸质量", amount(meal.actualGlutenMg, "mg")],
+        ["标签局部上限", amount(meal.labelUpperBoundMg, "mg")],
+      ])),
+      el("td", "", groupedText([
+        ["咖啡因", amount(meal.caffeineMg, "mg")], ["酒精", amount(meal.alcoholGrams, "g")],
+      ])),
+      el("td", "", groupedText([
+        ["依据", text(meal.reason)], ["备注", text(meal.notes)],
+      ])),
+    ));
+    const wrap = el("div", "diet-table-wrap",
+      el("table", "diet-meal-table", el("thead", "", headRow), el("tbody", "", ...rows)));
+    wrap.tabIndex = 0;
+    wrap.setAttribute("aria-label", "逐餐摄入因素，可横向滚动");
+    return details("逐餐判断（" + items.length + " 条）", wrap);
+  }
+
+  function factorsPanel(factors) {
+    const pane = el("div", "diet-pane diet-factors");
+    const status = text(factors?.glutenStatus);
+    const title = el("div", "diet-factors-head", el("h3", "", "摄入因素"));
+    if (status) title.append(el("span", "diet-status", "麸质日级别", badge(status)));
+    pane.append(title);
+    if (!factors) {
+      pane.append(el("p", "diet-empty", "该日暂无摄入因素记录。"));
+      return pane;
+    }
+
+    const { assessedCount, mealCount } = factors;
+    if (Number.isFinite(mealCount) || Number.isFinite(assessedCount)) {
+      const summary = Number.isFinite(assessedCount)
+        ? "已评估 " + amount(assessedCount) + (Number.isFinite(mealCount) ? " / " + amount(mealCount) : "") + " 条餐次记录"
+        : "共 " + amount(mealCount) + " 条餐次记录";
+      pane.append(el("p", "diet-meal-count", summary));
+    }
+    pane.append(fieldList([
+      ["明确或高概率含麸质食品", factors.definiteKinds, "种"],
+      ["可能含麸质食品", factors.possibleKinds, "种"],
+      ["已识别含麸质食品重量", factors.identifiedFoodGrams, "g"],
+      ["可能含麸质食品已估重", factors.possibleFoodGrams, "g"],
+      ["全天实际麸质量", factors.actualGlutenMg, "mg"],
+      ["标签局部上限", factors.labelUpperBoundMg, "mg"],
+      ["咖啡因", factors.caffeineMg, "mg"],
+      ["酒精", factors.alcoholGrams, "g"],
+    ]));
+    const notes = [
+      Number.isFinite(factors.possibleWeighedKinds) ? "可能含麸质食品中，" + amount(factors.possibleWeighedKinds, "种") + "已有重量估算。" : "",
+      "食物重量以 g 显示，麸质量以 mg 显示。标签局部上限仅涵盖可按标签计算的食品。「—」表示无数值记录。",
+      text(factors.notes),
+    ].filter(Boolean);
+    pane.append(el("div", "diet-factor-notes", ...notes.map((note) => el("p", "", note))));
+    if (factors.details?.length) pane.append(mealTable(factors.details));
+    return pane;
+  }
+
+  function dateMap(rows) {
+    return new Map((rows || []).filter(({ date }) => isDate(date)).map((row) => [row.date, row]));
+  }
+
+  window.createDietView = (data, { start, end, selectedDate, onDateChange } = {}) => {
+    const scores = dateMap(data?.dietScores);
+    const factors = dateMap(data?.dietFactors);
+    if (!scores.size && !factors.size) return null;
+    const dates = [...new Set([...scores.keys(), ...factors.keys()])]
+      .filter((date) => (!start || date >= start) && (!end || date <= end))
+      .sort((a, b) => b.localeCompare(a));
+    const heading = el("div", "diet-view-title", el("h2", "", "饮食评分与摄入因素"));
+    const section = el("section", "panel diet-view", heading);
+    if (!dates.length) {
+      section.append(el("p", "diet-range-empty", "所选范围内暂无饮食评分或摄入因素记录。"));
+      return section;
+    }
+
+    const picker = el("select", "");
+    for (const date of dates) {
+      const option = el("option", "", date);
+      option.value = date;
+      picker.append(option);
+    }
+    picker.value = dates.includes(selectedDate) ? selectedDate : dates[0];
+    heading.append(el("label", "diet-date-select", "查看日期", picker));
+    const content = el("div", "diet-body");
+    const render = () => content.replaceChildren(scorePanel(scores.get(picker.value)), factorsPanel(factors.get(picker.value)));
+    picker.addEventListener("change", () => {
+      render();
+      onDateChange?.(picker.value);
+    });
+    section.append(content);
+    render();
+    return section;
+  };
+})();
+</script>
+  <script>(function () {
+  'use strict';
+
+  const dayMs = 86400000;
+  const xmlLimit = 64 * 1024 * 1024;
+  function invalidZip() {
+    return new Error('无法读取这个 Excel 文件。请确认文件为未加密的 .xlsx 工作簿。');
+  }
+
+  async function openWorkbookZip(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const u16 = offset => view.getUint16(offset, true);
+    const u32 = offset => view.getUint32(offset, true);
+    const decoder = new TextDecoder();
+    let end = bytes.length - 22;
+    const lowerBound = Math.max(0, end - 65535);
+    while (end >= lowerBound && (u32(end) !== 0x06054b50 || end + 22 + u16(end + 20) !== bytes.length)) {
+      end -= 1;
+    }
+    if (end < lowerBound || u16(end + 4) || u16(end + 6)) throw invalidZip();
+
+    const count = u16(end + 10);
+    let cursor = u32(end + 16);
+    const directoryEnd = cursor + u32(end + 12);
+    if (!count || count === 65535 || count !== u16(end + 8) || directoryEnd > end) throw invalidZip();
+
+    const entries = new Map();
+    for (let index = 0; index < count; index += 1) {
+      if (cursor + 46 > directoryEnd || u32(cursor) !== 0x02014b50) throw invalidZip();
+      const nameEnd = cursor + 46 + u16(cursor + 28);
+      const next = nameEnd + u16(cursor + 30) + u16(cursor + 32);
+      if (next > directoryEnd) throw invalidZip();
+      const name = decoder.decode(bytes.subarray(cursor + 46, nameEnd));
+      entries.set(name, {
+        flags: u16(cursor + 8),
+        method: u16(cursor + 10),
+        size: u32(cursor + 20),
+        expanded: u32(cursor + 24),
+        offset: u32(cursor + 42),
+      });
+      cursor = next;
+    }
+
+    async function xml(path) {
+      const entry = entries.get(path);
+      if (!entry) throw new Error('工作簿缺少必要的 Excel 数据。');
+      const { flags, method, size, expanded, offset } = entry;
+      if (flags & 1 || offset + 30 > end || u32(offset) !== 0x04034b50) throw invalidZip();
+      if (expanded > xmlLimit) throw new Error('工作簿中的工作表过大。请保留需要查看的日期后再导入。');
+      const start = offset + 30 + u16(offset + 26) + u16(offset + 28);
+      if (start + size > end) throw invalidZip();
+      const compressed = bytes.subarray(start, start + size);
+      let contents;
+      if (method === 0) {
+        if (size !== expanded) throw invalidZip();
+        contents = decoder.decode(compressed);
+      } else if (method === 8) {
+        let decompressor;
+        try {
+          decompressor = new DecompressionStream('deflate-raw');
+        } catch {
+          throw new Error('当前浏览器无法解压 Excel 文件。请使用新版 Chrome、Edge 或 Firefox 重试。');
+        }
+        const reader = new Blob([compressed]).stream().pipeThrough(decompressor).getReader();
+        const xmlBytes = new Uint8Array(expanded);
+        let position = 0;
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (position + value.length > expanded) {
+              await reader.cancel();
+              throw invalidZip();
+            }
+            xmlBytes.set(value, position);
+            position += value.length;
+          }
+        } catch {
+          throw invalidZip();
+        }
+        if (position !== expanded) throw invalidZip();
+        contents = decoder.decode(xmlBytes);
+      } else {
+        throw invalidZip();
+      }
+      if (/<!DOCTYPE/i.test(contents)) throw invalidZip();
+      const doc = new DOMParser().parseFromString(contents, 'application/xml');
+      if (doc.getElementsByTagNameNS('*', 'parsererror').length) throw invalidZip();
+      return doc.documentElement;
+    }
+
+    return { has: path => entries.has(path), xml };
+  }
+
+  function children(node, tag) {
+    return node ? Array.from(node.children).filter(child => child.localName === tag) : [];
+  }
+
+  function child(node, tag) {
+    return children(node, tag)[0];
+  }
+
+  function relationPart(path) {
+    const delimiter = path.lastIndexOf('/') + 1;
+    return `${path.slice(0, delimiter)}_rels/${path.slice(delimiter)}.rels`;
+  }
+
+  function targetPath(part, target) {
+    if (!target || /[\\?#]/.test(target)) throw invalidZip();
+    const relativePath = target.startsWith('/') ? target.slice(1) : part.slice(0, part.lastIndexOf('/') + 1) + target;
+    const segments = [];
+    for (const part of relativePath.split('/')) {
+      const segment = decodeURIComponent(part);
+      if (/[\\/]/.test(segment)) throw invalidZip();
+      if (segment === '..') {
+        if (!segments.length) throw invalidZip();
+        segments.pop();
+      } else if (segment && segment !== '.') {
+        segments.push(segment);
+      }
+    }
+    return segments.join('/');
+  }
+
+  function relationships(root) {
+    return children(root, 'Relationship')
+      .filter(item => item.getAttribute('TargetMode') !== 'External')
+      .map(item => ({
+        id: item.getAttribute('Id'),
+        kind: item.getAttribute('Type')?.split('/').pop(),
+        target: item.getAttribute('Target'),
+      }));
+  }
+
+  function richText(node) {
+    let result = '';
+    for (const item of node?.children ?? []) {
+      if (item.localName === 't') result += item.textContent;
+      if (item.localName === 'r') result += child(item, 't')?.textContent ?? '';
+    }
+    return result;
+  }
+
+  function cellValue(cell, strings) {
+    const type = cell.getAttribute('t') || 'n';
+    const value = child(cell, 'v')?.textContent;
+    if (type === 'inlineStr') return richText(child(cell, 'is'));
+    if (type === 'e' || value === undefined || value === '') return null;
+    if (type === 's') return strings[Number(value)] ?? null;
+    if (type === 'n') return Number(value);
+    if (type === 'b') return value === '1';
+    return value;
+  }
+
+  function readRow(row, strings) {
+    const values = new Map();
+    let index = 0;
+    for (const cell of children(row, 'c')) {
+      const letters = cell.getAttribute('r')?.match(/^([a-z]+)\d+$/i)?.[1];
+      if (letters) {
+        index = 0;
+        for (const letter of letters.toUpperCase()) index = index * 26 + letter.charCodeAt(0) - 64;
+        index -= 1;
+      }
+      values.set(index, cellValue(cell, strings));
+      index += 1;
+    }
+    return values;
+  }
+
+  const combinedHeaders = {
+    实际睡眠时长: 'sleep', 睡眠评分: 'score', 夜间平均HRV: 'hrv', 静息心率: 'rhr', 全天平均压力: 'stress',
+    步数: 'steps', 佳明活动能耗: 'activeEnergy', 佳明静息能耗: 'restEnergy', 佳明全天总能耗: 'expenditure',
+    热量摄入: 'intake', 蛋白质: 'protein', 饱和脂肪: 'satFat', 膳食纤维: 'fiber', 钙: 'calcium',
+    估算能量差: 'balance', 晨起体重: 'weight',
+  };
+  const nutritionHeaders = {
+    热量_kcal: 'intake', 蛋白质_g: 'protein', 脂肪_g: 'fat', 碳水_g: 'carbs',
+    饱和脂肪_g: 'satFat', 膳食纤维_g: 'fiber', 钙_mg: 'calcium',
+  };
+  const dailyNutritionHeaders = [
+    ['主要营养', ['热量_kcal', '蛋白质_g', '碳水_g', '脂肪_g', '膳食纤维_g', '饱和脂肪_g', '钙_mg', '钠_mg']],
+    ['脂肪、糖与纤维', ['反式脂肪_g', '单不饱和脂肪_g', '多不饱和脂肪_g', 'ALA_g', 'EPA+DHA_mg', '胆固醇_mg', '总糖_g', '添加糖_g', '可溶性纤维_g', 'β-葡聚糖_g']],
+    ['其他矿物质', ['钾_mg', '镁_mg', '铁_mg', '锌_mg', '硒_μg', '铜_mg', '磷_mg', '碘_μg', '锰_mg']],
+    ['维生素与胆碱', ['维A_μgRAE', '维B1_mg', '维B2_mg', '维B3_mgNE', '维B5_mg', '维B6_mg', '维B7_μg', '叶酸_μgDFE', '维B12_μg', '维C_mg', '维D_μg', '维E_mg', '维K_μg', '胆碱_mg']],
+  ];
+  const sleepHeaders = {
+    总睡眠_min: 'sleep', 睡眠评分: 'score', 夜间HRV_ms: 'hrv', 静息心率_bpm: 'rhr', 压力评分: 'stress',
+  };
+  const activityHeaders = {
+    基础能量_kcal: 'restEnergy', 活动能量_kcal: 'activeEnergy', 全天总能量_kcal: 'expenditure', 步数: 'steps',
+  };
+  const compositionHeaders = [
+    ['体脂率', '体脂率', '%'], ['骨骼肌_kg', '骨骼肌', 'kg'],
+    ['体脂肪_kg', '体脂肪', 'kg'], ['去脂体重_kg', '去脂体重', 'kg'],
+  ];
+  const dietDimensions = [
+    ['能量与增重', 20], ['蛋白质', 15], ['脂肪结构与LDL', 25], ['纤维与多样性', 20], ['维矿', 10], ['钠与调味', 10],
+  ];
+  const factorNumbers = {
+    原餐次记录数: 'mealCount', 已评估记录数: 'assessedCount', 明确或高概率食品种数: 'definiteKinds',
+    可能含有食品种数: 'possibleKinds', 已识别含麸质食品_g: 'identifiedFoodGrams', 全天实际麸质_mg: 'actualGlutenMg',
+    标签局部上限_mg: 'labelUpperBoundMg', 可能含麸质食品已估重_g: 'possibleFoodGrams',
+    可能食品估重种数: 'possibleWeighedKinds', 咖啡因_mg: 'caffeineMg', 酒精_g: 'alcoholGrams',
+  };
+
+  const text = value => typeof value === 'string' ? value.trim() : '';
+  const number = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const byDate = (a, b) => a.date.localeCompare(b.date);
+
+  function excelTime(value, date1904) {
+    if (number(value) === null) return null;
+    if (value < (date1904 ? 0 : 1) || (!date1904 && Math.floor(value) === 60)) return null;
+    const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+    const adjusted = !date1904 && value >= 61 ? value - 1 : value;
+    const date = new Date(base + Math.round(adjusted * dayMs));
+    return Number.isFinite(date.valueOf()) && date.getUTCFullYear() <= 9999 ? date.toISOString() : null;
+  }
+
+  function isoDate(value, date1904) {
+    if (number(value) !== null) return excelTime(value, date1904)?.slice(0, 10) ?? null;
+    const source = text(value);
+    const day = source.match(/^(\d{4}-\d{2}-\d{2})(?:$|T\d{2}:\d{2})/)?.[1];
+    if (!day) return null;
+    const date = new Date(`${day}T00:00:00Z`);
+    return Number.isFinite(date.valueOf()) && date.toISOString().startsWith(day) ? day : null;
+  }
+
+  function timestamp(value, date1904) {
+    if (number(value) !== null) return excelTime(value, date1904)?.slice(0, 19) ?? null;
+    const source = text(value);
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(source) ? source.slice(0, 19) : null;
+  }
+
+  async function getSheets(file) {
+    const zip = await openWorkbookZip(file);
+    let path = 'xl/workbook.xml';
+    if (zip.has('_rels/.rels')) {
+      const officeDocument = relationships(await zip.xml('_rels/.rels')).find(link => link.kind === 'officeDocument');
+      if (officeDocument) path = targetPath('', officeDocument.target);
+    }
+    const book = await zip.xml(path);
+    if (book.localName !== 'workbook') throw invalidZip();
+    const links = relationships(await zip.xml(relationPart(path)));
+    const shared = links.find(link => link.kind === 'sharedStrings');
+    const strings = shared ? children(await zip.xml(targetPath(path, shared.target)), 'si').map(richText) : [];
+    const date1904 = ['1', 'true'].includes(child(book, 'workbookPr')?.getAttribute('date1904'));
+    const indexed = new Map();
+    for (const tab of children(child(book, 'sheets'), 'sheet')) {
+      const name = tab.getAttribute('name');
+      const prefix = name?.match(/^(\d{2})\s/)?.[1];
+      if (!prefix) continue;
+      const id = Array.from(tab.attributes).find(attribute => attribute.localName === 'id')?.value;
+      const link = links.find(link => link.id === id && link.kind === 'worksheet');
+      if (link) indexed.set(Number(prefix), { name, target: targetPath(path, link.target) });
+    }
+
+    async function read(prefix, optional = false) {
+      const sheet = indexed.get(prefix);
+      if (!sheet) {
+        if (optional) return null;
+        throw new Error(`工作簿缺少编号 ${String(prefix).padStart(2, '0')} 的工作表，请选择个人健康数据库。`);
+      }
+      const xml = await zip.xml(sheet.target);
+      const rows = new Map();
+      let nextRow = 1;
+      for (const row of children(child(xml, 'sheetData'), 'row')) {
+        const rowIndex = row.hasAttribute('r') ? Number(row.getAttribute('r')) : nextRow;
+        rows.set(rowIndex, readRow(row, strings));
+        nextRow = rowIndex + 1;
+      }
+      return { name: sheet.name, rows };
+    }
+
+    return { read, date1904 };
+  }
+
+  function section(sheet, firstColumn) {
+    const rows = [...sheet.rows.values()];
+    const index = rows.findIndex(row => row.get(0) === firstColumn);
+    if (index === -1) throw new Error(`找不到工作表「${sheet.name}」的「${firstColumn}」表头。`);
+    return { headers: rows[index], rows: rows.slice(index + 1) };
+  }
+
+  function records(sheet, firstColumn, width = Infinity) {
+    if (!sheet) return [];
+    const { headers, rows } = section(sheet, firstColumn);
+    const named = [...headers].filter(([index, header]) => index < width && typeof header === 'string');
+    return rows.map(row => Object.fromEntries(named.map(([index, header]) => [header, row.get(index)])));
+  }
+
+  function currentNutrients(row) {
+    return dailyNutritionHeaders.map(([label, headers]) => {
+      const nutrients = [];
+      for (const header of headers) {
+        const value = number(row[header]);
+        if (value === null) continue;
+        const [name, unit] = header.split('_');
+        nutrients.push({ name, unit, value });
+      }
+      return { label, nutrients };
+    }).filter(group => group.nutrients.length);
+  }
+
+  function getDietData(sheets, date, valid) {
+    const dietScores = [];
+    for (const row of records(sheets.get(19), '日期', 12)) {
+      const day = date(row.日期);
+      const total = number(row.全天饮食评分);
+      if (!valid(day) || total === null) continue;
+      dietScores.push({
+        date: day, total, status: text(row.结算状态), version: text(row.评分版本),
+        dimensions: dietDimensions.map(([label, max]) => ({ label, value: number(row[label]), max })),
+        reason: text(row.加扣分依据), sourceNote: text(row.数据来源与限制),
+      });
+    }
+
+    const detailByDate = new Map();
+    for (const row of records(sheets.get(20), '餐次ID', 14)) {
+      const day = date(row.日期);
+      if (!valid(day) || !text(row.餐次ID)) continue;
+      const detail = {
+        meal: text(row.餐次), category: text(row.麸质类别), reason: text(row.麸质来源及依据),
+        foodSummary: text(row.食物品类摘要), definiteFoods: text(row.明确或高概率食品名称),
+        possibleFoods: text(row.可能含麸质食品名称), identifiedFoodGrams: number(row.已识别含麸质食品_g),
+        actualGlutenMg: number(row.实际麸质_mg), labelUpperBoundMg: number(row.标签局部上限_mg),
+        caffeineMg: number(row.咖啡因_mg), alcoholGrams: number(row.酒精_g), notes: text(row.来源及备注),
+      };
+      if (!detailByDate.has(day)) detailByDate.set(day, []);
+      detailByDate.get(day).push(detail);
+    }
+
+    const dietFactors = [];
+    for (const row of records(sheets.get(21), '日期')) {
+      const day = date(row.日期);
+      if (!valid(day)) continue;
+      const numeric = Object.entries(factorNumbers).map(([header, key]) => [key, number(row[header])]);
+      const glutenStatus = text(row.麸质日级别);
+      const notes = text(row.数据说明);
+      const assessed = numeric.some(([key, value]) => key !== 'mealCount' && value !== null);
+      if (!glutenStatus && !assessed && !detailByDate.has(day)) continue;
+      dietFactors.push({ date: day, ...Object.fromEntries(numeric), glutenStatus, notes, details: detailByDate.get(day) ?? [] });
+    }
+    return { dietScores: dietScores.sort(byDate), dietFactors: dietFactors.sort(byDate) };
+  }
+
+  function combinedPoints(sheet, date, valid) {
+    if (!sheet) return new Map();
+    const { headers, rows } = section(sheet, '指标');
+    const dateColumns = [...headers].filter(([column]) => column >= 8)
+      .map(([column, value]) => [column, date(value)]).filter(([, day]) => valid(day));
+    const combined = new Map();
+    for (const row of rows) {
+      const label = row.get(0);
+      if (!Object.hasOwn(combinedHeaders, label)) continue;
+      const values = dateColumns.map(([column, day]) => [day, number(row.get(column))]);
+      combined.set(combinedHeaders[label], new Map(values.filter(([, value]) => value !== null)));
+    }
+    return combined;
+  }
+
+  function nutritionNote(historicalDays, mealDays) {
+    const end = [...historicalDays].sort().at(-1);
+    const start = [...mealDays].sort()[0];
+    const short = day => day.slice(5).replace('-', '/');
+    const scope = end && start ? `历史汇总截至 ${short(end)}，${short(start)} 起按已录餐次汇总。` : '';
+    return `${scope}覆盖率是已录餐次中该指标有数值的比例。`;
+  }
+
+  async function importHealthWorkbook(file) {
+    const { read, date1904 } = await getSheets(file);
+    const overview = await read(1);
+    const date = value => isoDate(value, date1904);
+    const cutoff = date(overview.rows.get(3)?.get(1));
+    if (!cutoff) throw new Error('健康总览没有可读取的分析截止日。');
+    const version = text(overview.rows.get(1)?.get(0)).match(/\bV\d+(?:\.\d+)+\b/)?.[0] ?? '';
+    const valid = day => day !== null && day <= cutoff;
+    const ids = [2, 3, 5, 6, 7, 8, 13, 15, 18, 19, 20, 21];
+    const sheets = new Map(await Promise.all(ids.map(async id => [id, await read(id, id >= 19)])));
+    const combined = combinedPoints(sheets.get(18), date, valid);
+    const points = new Map();
+    const days = {};
+    const coverage = {};
+    const meals = [];
+    const exams = [];
+    const workouts = [];
+    const bodyComposition = [];
+    const historicalDays = [];
+    const mealDays = [];
+    let dailyNutrition = [];
+
+    function point(key, day, value, source, provisional = false) {
+      value = number(value);
+      if (value === null) return null;
+      const reference = combined.get(key)?.get(day);
+      if (reference !== undefined && Math.abs(value - reference) > 1e-8 * Math.max(1, Math.abs(value), Math.abs(reference))) {
+        throw new Error(`综合表与明细的 ${key} 缓存不一致（${day}）。`);
+      }
+      if (!points.has(key)) points.set(key, new Map());
+      const series = points.get(key);
+      if (series.has(day)) throw new Error(`发现重复的 ${key} 记录（${day}）。`);
+      const item = { date: day, value, source };
+      if (provisional) item.provisional = true;
+      series.set(day, item);
+      return item;
+    }
+
+    for (const row of records(sheets.get(2), '日期')) {
+      const day = date(row.日期);
+      if (!valid(day)) continue;
+      const status = text(row.完整性确认) || text(row.数据状态);
+      if (status) (days[day] ??= {}).nutritionStatus = status;
+      const historical = row.汇总口径 === '历史汇总';
+      const source = historical ? '历史汇总' : '餐次汇总';
+      if (number(row.热量_kcal) !== null) (historical ? historicalDays : mealDays).push(day);
+      for (const [header, key] of Object.entries(nutritionHeaders)) {
+        point(key, day, row[header], source, day === cutoff && status.includes('待确认'));
+      }
+      if (day === cutoff) dailyNutrition = currentNutrients(row);
+    }
+
+    for (const row of records(sheets.get(5), '日期')) {
+      const day = date(row.日期);
+      if (!valid(day)) continue;
+      if (row.晨重有效 === '是') {
+        const item = point('weight', day, row.体重_kg, '有效晨重');
+        const rolling = number(row.晨重7日均_kg);
+        if (item && rolling !== null) {
+          item.rolling = rolling;
+          const count = number(row['7日测量次数']);
+          if (count !== null) item.rollingCount = count;
+        }
+      }
+      for (const [header, label, unit] of compositionHeaders) {
+        const value = number(row[header]);
+        if (value === null) continue;
+        bodyComposition.push({ date: day, device: text(row.设备), label, value: unit === '%' ? Number((value * 100).toFixed(8)) : value, unit });
+      }
+    }
+
+    for (const row of records(sheets.get(6), '日期（醒来日）')) {
+      const day = date(row['日期（醒来日）']);
+      if (!valid(day)) continue;
+      for (const [label, header] of [['sleepStart', '入睡日期时间'], ['sleepEnd', '醒来日期时间']]) {
+        const value = timestamp(row[header], date1904);
+        if (value) (days[day] ??= {})[label] = value;
+      }
+      const tentative = text(row.完整性).includes('暂定');
+      for (const [header, key] of Object.entries(sleepHeaders)) {
+        point(key, day, row[header], '佳明', tentative && (key === 'rhr' || key === 'stress'));
+      }
+    }
+
+    for (const row of records(sheets.get(15), '日期')) {
+      const day = date(row.日期);
+      if (!valid(day) || !text(row.来源).includes('Garmin')) continue;
+      const status = text(row.总能耗完整性);
+      (days[day] ??= {}).activityStatus = status;
+      for (const [header, key] of Object.entries(activityHeaders)) {
+        point(key, day, row[header], '佳明', status !== '完整');
+      }
+      const intake = points.get('intake')?.get(day);
+      const expenditure = points.get('expenditure')?.get(day);
+      if (status === '完整' && intake && expenditure) {
+        point('balance', day, intake.value - expenditure.value, '摄入 − 佳明全天总消耗');
+      }
+    }
+
+    for (const row of records(sheets.get(13), '日期')) {
+      const day = date(row.日期);
+      if (!valid(day)) continue;
+      const available = {};
+      for (const [header, key] of Object.entries(nutritionHeaders)) {
+        const value = number(row[header]);
+        if (value !== null && value >= 0 && value <= 1) available[key] = value;
+      }
+      if (Object.keys(available).length) coverage[day] = available;
+    }
+
+    for (const row of records(sheets.get(3), '记录ID')) {
+      const day = date(row.日期);
+      const food = text(row.食物及内容);
+      if (valid(day) && food) meals.push({
+        date: day, food, type: text(row.餐次), kcal: number(row.热量_kcal), protein: number(row.蛋白质_g), status: text(row.可信度),
+      });
+    }
+
+    for (const row of records(sheets.get(8), '检查ID')) {
+      const year = number(row.年份);
+      const day = date(row.检查日期);
+      const name = text(row.指标名称);
+      const value = number(row.数值);
+      if (year === null || !name || value === null || (day && day > cutoff) || year > Number(cutoff.slice(0, 4))) continue;
+      const note = text(row['备注／核验状态']);
+      const status = note.includes('待核原始报告') ? '待核原始报告' : note.includes('待核') ? '原始检测日期及参考范围待核' : '';
+      exams.push({ year: Math.trunc(year), date: day, name, category: text(row.分类), value, unit: text(row.单位), status });
+    }
+
+    for (const row of records(sheets.get(7), '运动ID')) {
+      const day = date(row.日期);
+      const type = text(row.运动类型);
+      if (valid(day) && type) workouts.push({
+        date: day, type, minutes: number(row.时长_min), kcal: number(row.活动热量_kcal), avgHr: number(row.平均心率_bpm),
+      });
+    }
+
+    for (const [key, reference] of combined) {
+      const missing = [...reference.keys()].filter(day => !points.get(key)?.has(day)).sort()[0];
+      if (missing) throw new Error(`综合表存在未找到对应来源记录的 ${key} 数据（${missing}）。`);
+    }
+
+    return {
+      cutoff, version, nutritionNote: nutritionNote(historicalDays, mealDays), dailyNutrition,
+      series: Object.fromEntries([...points].map(([key, rows]) => [key, [...rows.values()].sort(byDate)])),
+      days, coverage, meals: meals.sort(byDate), workouts: workouts.sort(byDate), bodyComposition: bodyComposition.sort(byDate),
+      exams: exams.sort((a, b) => a.year - b.year || (a.name > b.name ? 1 : a.name < b.name ? -1 : 0)),
+      ...getDietData(sheets, date, valid),
+    };
+  }
+
+  window.importHealthWorkbook = importHealthWorkbook;
+}());
+
+
+</script>
+  <script>function mountHealthDashboard(data) {
+  "use strict";
+
+  const listeners = new AbortController();
+  const ms = 86400000;
+  const day = (date) => Date.parse(date + "T00:00:00Z") / ms;
+  const iso = (number) => new Date(number * ms).toISOString().slice(0, 10);
+  const shortDate = (date) => date.slice(5).split("-").map(Number).join("/");
+  const allDates = [...new Set(Object.values(data.series).flatMap((points) => points.map((p) => p.date)))].sort();
+  const number = (value, decimals = 0) => value.toLocaleString("zh-CN", {
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  });
+  const duration = (minutes) => {
+    const rounded = Math.round(minutes);
+    return Math.floor(rounded / 60) + " 小时 " + String(rounded % 60).padStart(2, "0") + " 分";
+  };
+  const sleepNumber = (minutes) => {
+    const rounded = Math.round(minutes);
+    return Math.floor(rounded / 60) + ":" + String(rounded % 60).padStart(2, "0");
+  };
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, className, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+  }
+
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const use = document.createElementNS(ns, "use");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    use.setAttribute("href", "#i-" + name);
+    svg.append(use);
+    return svg;
+  }
+
+  const metric = (label, unit, iconName, color, tint, decimals = 0, type = "line") =>
+    ({ label, unit, icon: iconName, color, tint, decimals, type });
+  const metrics = {
+    weight: metric("晨起体重", "kg", "weight", "#126e77", "#e3f2f3", 2),
+    sleep: metric("实际睡眠", "分钟", "moon", "#6258b7", "#efedfb"),
+    score: metric("睡眠评分", "分", "moon", "#4f66b9", "#edf0fc"),
+    hrv: metric("夜间 HRV", "ms", "pulse", "#3b61b1", "#e9effa"),
+    rhr: metric("静息心率", "次/分", "pulse", "#a55178", "#f8edf3"),
+    stress: metric("平均压力", "分", "pulse", "#956124", "#fbf2e3"),
+    steps: metric("步数", "步", "steps", "#217c62", "#e5f3ee", 0, "bar"),
+    intake: metric("热量摄入", "kcal", "food", "#a05a21", "#fbefe4", 0, "bar"),
+    protein: metric("蛋白质", "g", "food", "#207b6c", "#e8f3ef", 1, "bar"),
+    fat: metric("脂肪", "g", "food", "#947025", "#fcf3de", 1, "bar"),
+    carbs: metric("碳水", "g", "food", "#97602f", "#f9eee0", 1, "bar"),
+    satFat: metric("饱和脂肪", "g", "food", "#a75851", "#f8eeeb", 1, "bar"),
+    fiber: metric("膳食纤维", "g", "food", "#297856", "#e8f3e9", 1, "bar"),
+    calcium: metric("钙", "mg", "food", "#4d66a7", "#ebeff9", 0, "bar"),
+    restEnergy: metric("佳明静息能耗", "kcal", "pulse", "#4d67a2", "#ebeff8", 0, "bar"),
+    activeEnergy: metric("佳明活动能耗", "kcal", "steps", "#227f69", "#e6f4ef", 0, "bar"),
+    expenditure: metric("佳明全天总能耗", "kcal", "steps", "#3a69b0", "#e9f0fa", 0, "bar"),
+    balance: metric("估算能量差", "kcal", "steps", "#6971b5", "#eff0fa", 0, "bar"),
+  };
+  const groups = {
+    overview: {
+      nav: "总览", icon: "grid", title: data.displayName ? data.displayName + " 的健康看板" : "个人健康看板", subtitle: "最新指标、近期趋势和每日记录",
+      cards: ["weight", "sleep", "hrv", "steps", "intake"],
+      chart: ["sleep", "hrv", "rhr", "steps", "weight", "intake"], initial: "sleep",
+    },
+    sleep: {
+      nav: "睡眠与恢复", icon: "moon", title: "睡眠与恢复", subtitle: "以醒来日期查看佳明睡眠、心率和压力记录",
+      cards: ["sleep", "score", "hrv", "rhr", "stress"],
+      chart: ["sleep", "score", "hrv", "rhr", "stress"], initial: "sleep",
+    },
+    activity: {
+      nav: "活动与能耗", icon: "steps", title: "活动与能耗", subtitle: "佳明日活动、能量消耗和运动记录",
+      cards: ["steps", "expenditure", "activeEnergy", "balance"],
+      chart: ["steps", "expenditure", "activeEnergy", "restEnergy", "balance", "energyPair"], initial: "steps",
+    },
+    nutrition: {
+      nav: "饮食营养", icon: "food", title: "饮食营养", subtitle: "估算摄入、餐次明细和营养数据覆盖情况",
+      cards: ["intake", "protein", "satFat", "fiber", "calcium"],
+      chart: ["intake", "protein", "fat", "carbs", "satFat", "fiber", "calcium"], initial: "intake",
+    },
+    body: {
+      nav: "体重与体成分", icon: "weight", title: "体重与体成分", subtitle: "有效晨重、7 日滚动均值和体成分测量",
+      cards: ["weight"], chart: ["weight"], initial: "weight",
+    },
+    labs: {
+      nav: "体检记录", icon: "lab", title: "体检记录", subtitle: "按年份查看历史体检检验值",
+      cards: [],
+    },
+  };
+  const nutritionKeys = new Set(groups.nutrition.chart);
+  const named = { energyPair: "摄入与消耗" };
+  const daily = Object.fromEntries(Object.entries(data.series)
+    .map(([key, points]) => [key, new Map(points.map((p) => [p.date, p]))]));
+  const examNames = [...new Set(data.exams.map(({ name }) => name))];
+  const examYears = data.exams.map(({ year }) => year);
+  const firstYear = Math.min(...examYears);
+  const lastYear = Math.max(...examYears);
+  const averageEnd = iso(day(data.cutoff) - 1);
+  const cutoffNutritionConfirmed = data.days[data.cutoff]?.nutritionStatus === "已确认";
+  const cutoffMeals = data.meals.filter((meal) => meal.date === data.cutoff);
+  const cutoffMealLabel = cutoffMeals.length === 1 ? cutoffMeals[0].type : "";
+  const cutoffActivityStatus = data.days[data.cutoff]?.activityStatus;
+  const activitySummary = cutoffActivityStatus === "部分日" ? "步数与能耗为部分日"
+    : cutoffActivityStatus === "完整" ? "佳明全天记录已齐" : "佳明当天活动暂无完整记录";
+  const nutritionSummary = cutoffNutritionConfirmed ? "全天摄入已确认"
+    : cutoffMealLabel ? "已录" + cutoffMealLabel + "，全天摄入待确认"
+    : cutoffMeals.length ? "全天摄入待确认" : "当天营养暂无记录";
+  const workbookLabel = "个人健康数据库" + (data.version ? " " + data.version : "");
+  const state = { route: "overview", days: 30, chartByRoute: {}, dietDate: "", exam: examNames.includes("LDL-C") ? "LDL-C" : examNames[0] };
+  let chartView = null;
+
+  function timeframe() {
+    return {
+      start: state.days ? iso(day(data.cutoff) - state.days + 1) : allDates[0],
+      end: data.cutoff,
+    };
+  }
+
+  const inRange = (date) => {
+    const { start, end } = timeframe();
+    return date >= start && date <= end;
+  };
+
+  function selected() {
+    return state.chartByRoute[state.route] || groups[state.route].initial;
+  }
+
+  function mayBePartial(key, point) {
+    return point.provisional || (nutritionKeys.has(key) && data.days[point.date]?.nutritionStatus === "待确认");
+  }
+
+  function setColor(node, m) {
+    node.style.setProperty("--metric", m.color);
+    node.style.setProperty("--tint", m.tint);
+    return node;
+  }
+
+  function metricFormat(key, value, long = false) {
+    if (key === "sleep") return long ? duration(value) : sleepNumber(value);
+    if (key === "balance") return (value > 0 ? "+" : "") + number(value);
+    return number(value, metrics[key].decimals);
+  }
+
+  function sourceLabel(key, point) {
+    if (point.provisional && key === "intake") return "待确认";
+    if (point.provisional && ["steps", "activeEnergy", "expenditure", "restEnergy"].includes(key)) return "部分日";
+    if (point.provisional) return "暂定";
+    if (mayBePartial(key, point)) return "待确认";
+    return "";
+  }
+
+  const tag = (text, neutral = false) => el("span", neutral ? "status neutral" : "status", text);
+
+  function makeCard(m, value, unit, date, status, onClick = null, pressed = false) {
+    const card = setColor(el(onClick ? "button" : "article", "card"), m);
+    if (onClick) {
+      card.type = "button";
+      card.setAttribute("aria-pressed", String(pressed));
+      card.addEventListener("click", onClick);
+    }
+    const meta = el("span", "card-meta", date);
+    if (status) meta.append(tag(status));
+    card.append(
+      el("span", "card-name", el("span", "card-icon", icon(m.icon)), m.label),
+      el("span", "card-value", el("strong", "", value), el("small", "", unit)),
+      meta,
+    );
+    return card;
+  }
+
+  function chooseMetric(key, source) {
+    state.chartByRoute[state.route] = key;
+    renderContent();
+    if (source === "selector") $("chart-control-" + key)?.focus({ preventScroll: true });
+    else $("card-" + key)?.focus({ preventScroll: true });
+  }
+
+  function renderCards(group) {
+    const section = el("section");
+    section.append(el("div", "section-title", el("h2", "", "最新指标"), el("span", "", "日期为各指标最近一次记录")));
+    const cards = el("div", "cards");
+    for (const key of group.cards) {
+      const m = metrics[key];
+      const point = data.series[key]?.at(-1);
+      const action = group.chart.includes(key) ? () => chooseMetric(key, "card") : null;
+      const card = makeCard(m, point ? metricFormat(key, point.value) : "—", key === "sleep" ? "小时:分钟" : m.unit,
+        point ? point.date : "暂无记录", point ? sourceLabel(key, point) : "", action, key === selected());
+      card.id = "card-" + key;
+      cards.append(card);
+    }
+    if (state.route === "body") {
+    const p = data.series.weight.at(-1);
+      if (p?.rolling !== undefined) {
+        cards.append(makeCard({ ...metrics.weight, label: "晨重 7 日均" }, number(p.rolling, 2), "kg",
+          shortDate(p.date) + " 截止 · " + p.rollingCount + " 次测量"));
+      }
+    }
+    section.append(cards);
+    return section;
+  }
+
+  function dailyNutritionPanel() {
+    const [main, ...other] = data.dailyNutrition || [];
+    if (!main) return null;
+    const mealsLabel = cutoffMeals.length + " 条餐次记录" + (cutoffMealLabel ? "（" + cutoffMealLabel + "）" : "");
+    const badge = el("span", cutoffNutritionConfirmed ? "status confirmed" : "status",
+      cutoffNutritionConfirmed ? "全天已确认" : "全天待确认");
+    const header = el("div", "panel-head",
+      el("div", "", el("h2", "", "当日营养摄入"),
+        el("p", "subtitle", data.cutoff + " · " + mealsLabel + " · 估算值")),
+      badge);
+    const nutrientGrid = (nutrients) => el("dl", "nutrition-grid", ...nutrients.map(({ name, unit, value }) => {
+      const magnitude = Math.abs(value);
+      const decimals = magnitude && magnitude < 0.1 ? 3 : magnitude && magnitude < 1 ? 2
+        : unit === "g" || magnitude < 100 ? 1 : 0;
+      return el("div", "nutrient", el("dt", "", name),
+        el("dd", "", el("strong", "", number(value, decimals)), el("small", "", unit)));
+    }));
+    const panel = el("section", "panel nutrition-today", header, nutrientGrid(main.nutrients));
+    if (other.length) {
+      const details = el("details", "nutrition-extra",
+        el("summary", "", "查看其他营养素", icon("chevron")),
+        ...other.map(({ label, nutrients }) => el("div", "nutrition-group",
+          el("h3", "", label), nutrientGrid(nutrients))));
+      panel.append(details);
+    }
+    return panel;
+  }
+
+  function chartSeries(key, options = {}) {
+    const m = metrics[key];
+    return {
+      label: m.label, unit: key === "sleep" ? "" : m.unit,
+      color: m.color, type: m.type,
+      format: (value) => metricFormat(key, value, true),
+      points: (data.series[key] || []).map((point) => mayBePartial(key, point) ? { ...point, provisional: true } : point),
+      ...options,
+    };
+  }
+
+  function averageLabel(key) {
+    const end = nutritionKeys.has(key) && cutoffNutritionConfirmed ? data.cutoff : averageEnd;
+    const start = state.days ? iso(day(end) - state.days + 1) : allDates[0];
+    const points = data.series[key].filter((p) => p.date >= start && p.date <= end && !p.provisional);
+    if (!points.length) return "截至 " + shortDate(end) + " 无可计算日均";
+    const mean = points.reduce((sum, p) => sum + p.value, 0) / points.length;
+    const formatted = metricFormat(key, mean, true) + (key === "sleep" ? "" : " " + metrics[key].unit);
+    return (state.days ? state.days + " 日均 " : "全部日均 ") + formatted + " · " + points.length + " 个记录日 · 截至 " + shortDate(end);
+  }
+
+  function makeControls(items, active, handler, label) {
+    const controls = el("div", "selectors");
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", label);
+    for (const [key, text] of items) {
+      const button = el("button", "selector", text);
+      button.type = "button";
+      button.id = "chart-control-" + key;
+      button.setAttribute("aria-pressed", String(key === active));
+      button.addEventListener("click", () => handler(key));
+      controls.append(button);
+    }
+    return controls;
+  }
+
+  function chartPanel(title, subtitle, controls, opts, footnote = "") {
+    const host = el("div", "chart-host");
+    const head = el("div", "panel-head trend-head",
+      el("div", "", el("h2", "", title), el("p", "subtitle", subtitle)));
+    if (controls) head.append(controls);
+    const markers = opts.series.map((s) => {
+      const mark = el("span", "legend-mark");
+      mark.style.setProperty("--metric", s.color);
+      return el("span", "legend-entry", mark, s.label + (s.unit ? "（" + s.unit + "）" : ""));
+    });
+    if (opts.series.some((s) => s.points.some((p) => p.provisional && p.date >= opts.start && p.date <= opts.end))) {
+      markers.push(el("span", "legend-entry", el("span", "legend-mark hollow"), "暂定或待确认"));
+    }
+    const foot = el("div", "chart-foot", el("div", "legend", ...markers), el("span", "", footnote));
+    const panel = el("section", "panel", head, host, foot);
+    return { panel, draw: () => { chartView = window.createHealthChart(host, opts); } };
+  }
+
+  function dailyChart(group) {
+    const key = selected();
+    const pair = key === "energyPair";
+    const weightOverlay = state.route === "body";
+    const series = pair
+      ? [chartSeries("intake", { type: "line" }), chartSeries("expenditure", { type: "line" })]
+      : [chartSeries(key)];
+    if (weightOverlay) {
+      series.push(chartSeries("weight", {
+        label: "晨重 7 日滚动均值", color: "#8290ad",
+        points: data.series.weight.filter((point) => point.rolling !== undefined)
+          .map(({ date, rolling }) => ({ date, value: rolling })),
+      }));
+    }
+    const controls = group.chart.length > 1 ? makeControls(
+      group.chart.map((id) => [id, metrics[id]?.label || named[id]]),
+      key, (id) => chooseMetric(id, "selector"), "趋势指标",
+    ) : null;
+    return chartPanel(weightOverlay ? "晨重趋势" : "指标趋势",
+      pair ? "摄入估算与佳明总能耗，各按实际记录日显示" : weightOverlay ? "滚动均值取测量日及往前 6 天的有效晨重" : averageLabel(key),
+      controls, { ...timeframe(), series, zero: !pair && metrics[key].type === "bar" },
+      weightOverlay ? "缺测日断开" : pair ? "能量差仅在符合条件的同日计算" : key === "sleep" ? "纵轴单位为分钟" : "",
+    );
+  }
+
+  function fact(label, value) {
+    return el("div", "fact", el("span", "", label), el("strong", "", value));
+  }
+
+  function callout(title, ...lines) {
+    return el("div", "callout", el("strong", "", title), ...lines.map((line) => el("p", "", line)));
+  }
+
+  function insight(title, subtitle, ...elements) {
+    return el("section", "panel",
+      el("div", "panel-head", el("div", "", el("h2", "", title), el("p", "subtitle", subtitle))),
+      el("div", "insight-body", ...elements));
+  }
+
+  function meter(key, value, label) {
+    const m = metrics[key];
+    const fill = setColor(el("span"), m);
+    fill.style.width = Math.min(100, Math.max(0, value * 100)) + "%";
+    return el("div", "coverage-row",
+      el("div", "coverage-label", el("strong", "", m.label), el("span", "", label)),
+      el("div", "meter", fill));
+  }
+
+  function groupInsight(group) {
+    const cutoffShort = shortDate(data.cutoff);
+    if (state.route === "body") {
+      const measured = data.bodyComposition || [];
+      const last = measured.at(-1);
+      return last ? insight("体成分测量", last.date + " · " + last.device,
+        ...measured.filter((m) => m.date === last.date && m.device === last.device)
+          .map((m) => fact(m.label, number(m.value, 1) + " " + m.unit)),
+        el("p", "subtitle", "目前只有一次体成分记录。")) : insight("体成分测量", "暂无测量记录");
+    }
+    if (state.route === "nutrition") {
+      const date = Object.keys(data.coverage).filter(inRange).sort().at(-1);
+      const coverage = date ? data.coverage[date] : null;
+      return insight("营养字段覆盖", date ? shortDate(date) + " 已录餐次中含该项数值的比例" : "所选范围内没有餐次覆盖率数据",
+        ...group.cards.filter((key) => Number.isFinite(coverage?.[key]))
+          .map((key) => meter(key, coverage[key], number(coverage[key] * 100) + "%")),
+        callout("日汇总确认状态", cutoffShort + " " + nutritionSummary + "。"));
+    }
+    const { start, end } = timeframe();
+    const count = day(end) - day(start) + 1;
+    const meters = group.cards.map((key) => {
+      const recorded = data.series[key].filter((p) => inRange(p.date)).length;
+      return meter(key, recorded / count, recorded + " / " + count + " 天");
+    });
+    const lastWeight = data.series.weight.at(-1);
+    const statusInfo = state.route === "overview"
+      ? callout(cutoffShort + " 记录状态", nutritionSummary + "。" + activitySummary + "。",
+        lastWeight ? "晨重最近记录于 " + shortDate(lastWeight.date) + "。" : "暂无晨重记录。")
+      : state.route === "activity"
+        ? callout(cutoffShort + " 活动记录", activitySummary + "。",
+          daily.balance.has(data.cutoff) ? "当天已有估算能量差。" : "当天能量差暂缺。")
+        : callout("按醒来日期归档", cutoffShort + " 静息心率与全天压力暂定，夜间睡眠和 HRV 按已有记录显示。");
+    return insight("记录覆盖", "所选范围内各指标有值的天数", ...meters, statusInfo);
+  }
+
+  function tablePanel(title, subtitle, headers, bodyRows, { limit = 6, wide = true, extra = null } = {}) {
+    const tbody = el("tbody");
+    const top = el("tr", "", ...headers.map((head) => {
+      const cell = Array.isArray(head) ? el("th", "", head[0], el("small", "", head[1])) : el("th", "", head);
+      cell.scope = "col";
+      return cell;
+    }));
+    const table = el("table", wide ? "wide" : "", el("thead", "", top), tbody);
+    const wrap = el("div", "table-wrap", table);
+    wrap.tabIndex = 0;
+    wrap.setAttribute("aria-label", title + "，可横向滚动");
+    const description = el("p", "subtitle", subtitle);
+    if (wide && bodyRows.length) description.append(el("span", "scroll-note", " · 可横向滑动"));
+    const head = el("div", "panel-head", el("div", "", el("h2", "", title), description));
+    const toggle = el("button", "button", "展开全部");
+    toggle.type = "button";
+    if (extra) head.append(extra);
+    else if (bodyRows.length > limit) head.append(toggle);
+    let expanded = false;
+    function update() {
+      if (bodyRows.length) {
+        const displayRows = expanded ? bodyRows : bodyRows.slice(0, limit);
+        tbody.replaceChildren(...displayRows.map((cells) => el("tr", "", ...cells.map((cell) => el("td", "", cell)))));
+      } else {
+        const empty = el("td", "empty-row", "所选范围内暂无记录");
+        empty.colSpan = headers.length;
+        tbody.replaceChildren(el("tr", "", empty));
+      }
+      toggle.textContent = expanded ? "收起记录" : "展开全部";
+      toggle.setAttribute("aria-expanded", String(expanded));
+    }
+    toggle.addEventListener("click", () => { expanded = !expanded; update(); });
+    update();
+    return el("section", "panel panel-table", head, wrap);
+  }
+
+  function valueCell(key, date, badge = false) {
+    const point = daily[key]?.get(date);
+    if (!point) return "—";
+    const value = metricFormat(key, point.value);
+    const status = badge ? sourceLabel(key, point) : "";
+    return status ? el("span", "", value, tag(status)) : value;
+  }
+
+  function presentDateTime(value, date) {
+    if (!value) return "—";
+    return (value.slice(0, 10) === date ? "" : shortDate(value.slice(0, 10)) + " ") + value.slice(11, 16);
+  }
+
+  function dailyRecords() {
+    const route = state.route;
+    const dateSet = route === "overview" ? allDates : [...new Set(groups[route].chart
+      .flatMap((key) => (data.series[key] || []).map((p) => p.date)))].sort();
+    const dates = dateSet.filter(inRange).reverse();
+    if (route === "sleep") {
+      return tablePanel("睡眠与恢复明细", dates.length + " 个记录日", [
+        "日期", "入睡", "醒来", ["实际睡眠", "小时:分钟"], ["睡眠评分", "分"],
+        ["夜间 HRV", "ms"], ["静息心率", "次/分"], ["平均压力", "分"],
+      ],
+        dates.map((date) => [date, presentDateTime(data.days[date]?.sleepStart, date), presentDateTime(data.days[date]?.sleepEnd, date),
+          valueCell("sleep", date), valueCell("score", date), valueCell("hrv", date), valueCell("rhr", date, true), valueCell("stress", date, true)]));
+    }
+    if (route === "activity") {
+      return tablePanel("活动与能耗明细", dates.length + " 个记录日 · 单位 kcal（步数除外）",
+        ["日期", "步数", "静息能耗", "活动能耗", "全天总能耗", "摄入估算", "估算能量差", "全天能耗状态"],
+        dates.map((date) => [date, valueCell("steps", date), valueCell("restEnergy", date), valueCell("activeEnergy", date),
+          valueCell("expenditure", date), valueCell("intake", date, true), valueCell("balance", date),
+          data.days[date]?.activityStatus === "部分日" ? tag("部分日") : data.days[date]?.activityStatus || "—"]));
+    }
+    if (route === "nutrition") {
+      return tablePanel("每日营养汇总", dates.length + " 个记录日 · 取自 Excel 每日营养摄入表", [
+        "日期", ["热量", "kcal"], ["蛋白质", "g"], ["脂肪", "g"], ["碳水", "g"], ["饱和脂肪", "g"],
+        ["纤维", "g"], ["钙", "mg"], "汇总状态",
+      ], dates.map((date) => [date, ...groups.nutrition.chart.map((key) => valueCell(key, date)),
+        data.days[date]?.nutritionStatus === "待确认" ? tag("待确认") : data.days[date]?.nutritionStatus || "—"]));
+    }
+    if (route === "body") {
+      return tablePanel("有效晨重明细", dates.length + " 次晨起测量",
+        ["日期", ["晨重", "kg"], ["7 日滚动均值", "kg"], "7 日测量次数"],
+        dates.map((date) => {
+          const p = daily.weight.get(date);
+          return [date, metricFormat("weight", p.value), p.rolling !== undefined ? number(p.rolling, 2) : "—", p.rollingCount?.toString() || "—"];
+        }), { wide: false });
+    }
+    return tablePanel("每日记录", dates.length + " 个记录日 · 最新在前",
+      ["日期", ["晨重", "kg"], ["实际睡眠", "小时:分钟"], ["夜间 HRV", "ms"], "步数", ["摄入", "kcal"], ["总能耗", "kcal"]],
+      dates.map((date) => [date, valueCell("weight", date), valueCell("sleep", date), valueCell("hrv", date),
+        valueCell("steps", date, true), valueCell("intake", date, true), valueCell("expenditure", date, true)]));
+  }
+
+  function meals() {
+    const byDate = [...new Set(data.meals.map((meal) => meal.date))].filter(inRange).reverse();
+    const host = el("div");
+    const select = el("select");
+    select.setAttribute("aria-label", "选择餐次日期");
+    select.replaceChildren(...byDate.map((date) => {
+      const option = el("option", "", date);
+      option.value = date;
+      return option;
+    }));
+    const field = el("label", "field", select, icon("chevron"));
+    function renderMeals() {
+      const rows = data.meals.filter((meal) => meal.date === select.value);
+      const fmt = (value, dec) => Number.isFinite(value) ? number(value, dec) : "—";
+      host.replaceChildren(tablePanel("餐次明细", rows.length + " 条餐次记录", ["餐次", "食物及内容", ["热量", "kcal"], ["蛋白质", "g"], "记录口径"],
+        rows.map((meal) => [meal.type || "—", meal.food || "—", fmt(meal.kcal, 0), fmt(meal.protein, 1), meal.status || "—"]),
+        { limit: Infinity, extra: byDate.length ? field : null }));
+    }
+    select.addEventListener("change", () => {
+      renderMeals();
+      select.focus({ preventScroll: true });
+    });
+    renderMeals();
+    return host;
+  }
+
+  function workouts() {
+    const fmt = (v, d = 0) => Number.isFinite(v) ? number(v, d) : "—";
+    const rows = data.workouts.filter((workout) => inRange(workout.date)).slice().reverse();
+    return tablePanel("运动明细", rows.length + " 条运动记录", ["日期", "运动类型", ["时长", "分钟"], ["活动热量", "kcal"], ["平均心率", "次/分"]],
+      rows.map((workout) => [workout.date, workout.type, fmt(workout.minutes, 1), fmt(workout.kcal), fmt(workout.avgHr)]),
+      { wide: false });
+  }
+
+  function labPage(content) {
+    if (!examNames.length) {
+      const empty = insight("体检记录", "这份 Excel 暂无体检记录");
+      empty.classList.add("panel-table");
+      content.append(empty);
+      return;
+    }
+    const cards = el("div", "cards");
+    const names = ["LDL-C", "HDL-C", "总胆固醇 TC", "甘油三酯 TG", "载脂蛋白B ApoB"];
+    const color = metric("", "", "lab", "#297c77", "#e8f3f1", 2);
+    const choose = (name, control) => {
+      state.exam = name;
+      renderContent();
+      $(control)?.focus({ preventScroll: true });
+    };
+    for (const name of names) {
+      const point = data.exams.filter((p) => p.name === name).at(-1);
+      if (!point) continue;
+      const id = "exam-" + examNames.indexOf(name);
+      const card = makeCard({ ...color, label: name }, number(point.value, 2), point.unit,
+        point.date || point.year + " 年", "", () => choose(name, id), name === state.exam);
+      card.id = id;
+      cards.append(card);
+    }
+    content.append(el("div", "section-title", el("h2", "", "最近一次血脂记录"), el("span", "", "历史体检整合值")), cards);
+    const points = data.exams.filter((p) => p.name === state.exam);
+    const unit = points[0]?.unit || "";
+    const controls = makeControls(examNames.map((name, index) => ["lab-" + index, name]),
+      "lab-" + examNames.indexOf(state.exam),
+      (key) => choose(examNames[Number(key.slice(4))], "chart-control-" + key), "体检指标");
+    const view = chartPanel("体检指标趋势", state.exam + " · " + points.length + " 次记录",
+      controls, {
+        start: firstYear + "-01-01", end: lastYear + "-01-01", yearTicks: true, gapDays: 367,
+        series: [{ label: state.exam, unit, color: color.color, points: points.map(({ year, value }) => ({ date: year + "-01-01", value })),
+          format: (value) => number(value, Number.isInteger(value) ? 0 : 2) }],
+      }, "横轴按年份显示");
+    const info = insight("原始报告核验", "体检记录的日期和参考范围",
+      fact("覆盖年份", firstYear + "–" + lastYear),
+      fact("体检指标", examNames.length + " 项"),
+      callout("历史整合值待核原件", "能确认的检查日期列在下方。缺少原件参考范围时，仅展示数值。"));
+    content.append(el("div", "content-grid", view.panel, info),
+      tablePanel("体检指标明细", state.exam + " · 逐次记录", ["年份", "检查日期", "数值", "单位", "核验状态"],
+        points.slice().reverse().map((p) => [String(p.year), p.date || "—", number(p.value, Number.isInteger(p.value) ? 0 : 2), p.unit, p.status || "—"]),
+        { wide: false }));
+    view.draw();
+  }
+
+  function renderContent() {
+    chartView?.destroy();
+    chartView = null;
+    const content = $("content");
+    content.replaceChildren();
+    if (state.route === "labs") return labPage(content);
+    const group = groups[state.route];
+    const view = dailyChart(group);
+    content.append(renderCards(group));
+    if (["overview", "nutrition"].includes(state.route)) {
+      const nutrition = dailyNutritionPanel();
+      if (nutrition) content.append(nutrition);
+    }
+    if (state.route === "nutrition") {
+      const dietView = window.createDietView(data, { ...timeframe(), selectedDate: state.dietDate,
+        onDateChange: (date) => { state.dietDate = date; } });
+      if (dietView) content.append(dietView);
+    }
+    content.append(el("div", "content-grid", view.panel, groupInsight(group)), dailyRecords());
+    if (state.route === "nutrition") content.append(meals());
+    if (state.route === "activity") content.append(workouts());
+    view.draw();
+  }
+
+  function renderRoute() {
+    const hash = location.hash.slice(1);
+    state.route = Object.hasOwn(groups, hash) ? hash : "overview";
+    const group = groups[state.route];
+    $("page-title").textContent = group.title;
+    $("page-subtitle").textContent = group.subtitle;
+    $("cutoff-text").textContent = "数据截至 " + data.cutoff;
+    const isLab = state.route === "labs";
+    $("period").hidden = isLab;
+    $("range-title").textContent = isLab ? "体检覆盖年份" : "记录范围";
+    const { start, end } = timeframe();
+    $("range-text").textContent = isLab
+      ? examNames.length ? firstYear + "–" + lastYear : "暂无体检记录"
+      : start + " 至 " + end;
+    for (const link of $("nav").children) {
+      if (link.hash === "#" + state.route) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    for (const button of $("period").children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.days) === state.days));
+    }
+    renderContent();
+  }
+
+  $("nav").replaceChildren(...Object.entries(groups).map(([key, group]) => {
+    const link = el("a", "", icon(group.icon), group.nav);
+    link.href = "#" + key;
+    return link;
+  }));
+  $("period").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-days]");
+    if (!button) return;
+    state.days = Number(button.dataset.days);
+    renderRoute();
+  }, { signal: listeners.signal });
+  $("data-source").textContent = workbookLabel;
+  $("source-notes").replaceChildren(
+    el("p", "", "数据源为《" + workbookLabel + "》。饮食评分和因素分别取自第 19 至 21 表，评分沿用底稿的记录口径。"),
+    el("p", "", "折线遇到缺测日断开，表中的「—」表示缺测或未取得对应资料。日均按有数值的天数计算，活动等日常指标的日均截至 " + shortDate(averageEnd) + "。"),
+    el("p", "", "营养值为估算。历史日汇总沿用底稿，新增日汇总按已录餐次计算。"
+      + (cutoffNutritionConfirmed ? shortDate(data.cutoff) + " 全天摄入已确认，纳入营养日均。"
+        : shortDate(data.cutoff) + " 全天摄入待确认，营养日均截至 " + shortDate(averageEnd) + "。")
+      + "此前已结束日的营养待确认记录仍纳入有值日均。"),
+    el("p", "", "活动按佳明口径展示。估算能量差为同日摄入减去完整全天总能耗。体检按原表的年份、单位和已有检查日期显示。"),
+  );
+  addEventListener("hashchange", () => {
+    renderRoute();
+    window.scrollTo(0, 0);
+  }, { signal: listeners.signal });
+  renderRoute();
+  return () => {
+    listeners.abort();
+    chartView?.destroy();
+  };
+}
+
+(() => {
+  "use strict";
+
+  const get = (id) => document.getElementById(id);
+  const embedded = JSON.parse(get("data").textContent);
+  const fileInput = get("workbook-file");
+  const select = get("select-workbook");
+  const open = get("open-workbook");
+  const feedback = get("workbook-feedback");
+  let dispose;
+  let activeData;
+
+  function showDashboard(data) {
+    dispose?.();
+    dispose = mountHealthDashboard(data);
+    activeData = data;
+    for (const id of ["cutoff", "range-bar", "sources", "select-workbook"]) get(id).hidden = false;
+    get("import-empty").hidden = true;
+  }
+
+  const choose = () => fileInput.click();
+  select.addEventListener("click", choose);
+  open.addEventListener("click", choose);
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    select.disabled = open.disabled = true;
+    feedback.hidden = false;
+    feedback.removeAttribute("data-error");
+    feedback.textContent = "正在读取 Excel…";
+    try {
+      const data = await window.importHealthWorkbook(file);
+      try {
+        showDashboard(data);
+      } catch (error) {
+        if (activeData) showDashboard(activeData);
+        throw error;
+      }
+      feedback.textContent = "已打开 " + file.name;
+    } catch (error) {
+      feedback.setAttribute("data-error", "");
+      feedback.textContent = error.message || "无法读取这份 Excel。";
+    } finally {
+      fileInput.value = "";
+      select.disabled = open.disabled = false;
+    }
+  });
+
+  if (embedded) showDashboard(embedded);
+  else get("import-empty").hidden = false;
+})();
+</script>
+</body>
+</html>
