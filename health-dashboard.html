@@ -85,6 +85,8 @@ button.card:hover, button.card[aria-pressed="true"], a.card:hover { border-color
 .import-empty p { margin-top: 7px; color: var(--muted); line-height: 1.6; }
 .import-empty .import-primary { min-height: 42px; margin-top: 15px; color: white; background: var(--accent); border-color: var(--accent); font-size: .88rem; }
 .import-empty .import-primary:hover { background: #115d58; }
+.import-empty .import-primary:disabled { opacity: .68; cursor: default; }
+.import-empty .import-status { font-size: .85rem; }
 .import-tile { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 13px; color: var(--accent); background: var(--soft); }
 .import-tile svg { width: 26px; height: 26px; }
 .import-privacy { display: flex; align-items: center; gap: 6px; font-size: .81rem; }
@@ -467,12 +469,17 @@ td .status:first-child { margin-left: 0; }
       </header>
       <input id="workbook-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <p id="workbook-feedback" class="workbook-feedback" role="status" hidden></p>
-      <section class="panel import-empty" id="import-empty" hidden>
+      <section class="panel import-empty" id="import-empty">
         <div class="import-tile"><svg class="icon"><use href="#i-source"/></svg></div>
         <div>
           <h2>打开健康数据库</h2>
           <p>选择你的 Excel，查看睡眠、运动、营养趋势和每一天的饮食记录。</p>
-          <button type="button" class="button import-primary" id="open-workbook"><svg class="icon"><use href="#i-upload"/></svg>打开 Excel</button>
+          <button type="button" class="button import-primary" id="open-workbook" disabled><svg class="icon"><use href="#i-upload"/></svg>打开 Excel</button>
+          <p class="import-status" id="startup-feedback" role="status">正在加载 Excel 读取功能…</p>
+          <noscript>
+            <style>#startup-feedback { display: none; }</style>
+            <p class="import-status">浏览器已停用 JavaScript。请启用后重新打开页面，以读取本机的 Excel。</p>
+          </noscript>
           <p class="import-privacy"><svg class="icon"><use href="#i-lock"/></svg>文件只在这次打开的页面中读取</p>
         </div>
       </section>
@@ -2128,7 +2135,6 @@ td .status:first-child { margin-left: 0; }
   "use strict";
 
   const get = (id) => document.getElementById(id);
-  const embedded = JSON.parse(get("data").textContent);
   const fileInput = get("workbook-file");
   const select = get("select-workbook");
   const open = get("open-workbook");
@@ -2172,8 +2178,21 @@ td .status:first-child { margin-left: 0; }
     }
   });
 
-  if (embedded) showDashboard(embedded);
-  else get("import-empty").hidden = false;
+  const startup = get("startup-feedback");
+  if (typeof window.importHealthWorkbook === "function") {
+    open.disabled = false;
+    startup.hidden = true;
+  } else {
+    startup.textContent = "Excel 读取功能加载失败，请重新打开页面。";
+  }
+  try {
+    const embedded = JSON.parse(get("data").textContent);
+    if (embedded) showDashboard(embedded);
+  } catch {
+    feedback.setAttribute("data-error", "");
+    feedback.textContent = "预载数据未能打开。你可以选择 Excel 重新读取。";
+    feedback.hidden = false;
+  }
 })();
 </script>
 </body>
