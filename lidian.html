@@ -434,6 +434,19 @@ function chgSpan(p,label,suffix,bold){
   const palette=['#9aa4b2','#8957e5','#1f6feb','#1f9d55','#d29922','#f85149','#16a3a3'];
   const latestYear=years[years.length-1];
   const xc=DATA.map(d=>d.ym);
+  const salesTip={...baseTip,extraCssText:'max-width:100%;white-space:normal;'};
+  const formatGrowth=v=>v==null?'-':(v>=0?'+':'')+v.toFixed(1)+'%';
+  function salesTipNote(monthly,month,unit,decimals=1,growth=null){
+    let cumulative=0;
+    for(let m=1;m<=month;m++){
+      const value=monthly?.[m];
+      if(!Number.isFinite(value)){cumulative=null;break;}
+      cumulative+=value;
+    }
+    const parts=['累计'+(cumulative==null?'—':cumulative.toFixed(decimals)+unit)];
+    if(growth)parts.push('同比'+formatGrowth(growth.yoy),'累计同比'+formatGrowth(growth.ytd));
+    return `　<span style="color:#8b98a8">${parts.join(' · ')}</span>`;
+  }
   DATA.forEach(d=>{ d.cvPen=(d.nevCv!=null&&d.cvTotal>0)?+(d.nevCv/d.cvTotal*100).toFixed(2):null; });
   const cum={}; DATA.forEach(d=>{cum[d.year]=(cum[d.year]||0)+d.nevCv; d._cvCum=cum[d.year];});
   DATA.forEach(d=>{const p=DATA.find(x=>x.year===d.year-1&&x.month===d.month); d.cvYtd=(d.nevCv!=null&&p&&p._cvCum>0)?+((d._cvCum/p._cvCum-1)*100).toFixed(1):null;});
@@ -487,14 +500,20 @@ function chgSpan(p,label,suffix,bold){
     opts=opts||{};
     const opt=seasonal(field,unit,zeroNull,opts);
     const rows=opts.rows||DATA;
+    const decimals=opts.decimals??1;
     const byYM={},rec={};rows.forEach(d=>{(byYM[d.year]=byYM[d.year]||{})[d.month]=zeroNull?nz(d[field]):d[field];(rec[d.year]=rec[d.year]||{})[d.month]=d;});
-    opt.tooltip={...baseTip,formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=parseInt(p.seriesName);const v=(byYM[y]||{})[mo],d=(rec[y]||{})[mo];
+    opt.tooltip={...(opts.sales?salesTip:baseTip),formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=parseInt(p.seriesName);const v=(byYM[y]||{})[mo],d=(rec[y]||{})[mo];
       let yoy,ytd;
       if(opts.yoyField&&d&&d[opts.yoyField]!=null){ yoy=d[opts.yoyField]; }
       else { const pv=(byYM[y-1]||{})[mo]; yoy=(v!=null&&pv!=null&&pv!==0)?(v-pv)/pv*100:null; }
       if(opts.ytdField){ ytd=opts.strictYtd?d?.[opts.ytdField]:(d?nz(d[opts.ytdField]):null); }
       if(!opts.ytdField||(!opts.strictYtd&&ytd==null)){ let cc=0,pc=0;for(let m=1;m<=mo;m++){if((byYM[y]||{})[m]!=null)cc+=byYM[y][m];if((byYM[y-1]||{})[m]!=null)pc+=byYM[y-1][m];}ytd=pc>0?(cc/pc-1)*100:null; }
-      const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=byYM[y-1]?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(opts.decimals??1)+unit}${extra}${d&&d[field+'MoM']!=null?' · 环比'+f(d[field+'MoM']):''}${d&&d[field+'Cum']!=null?' · 累计'+d[field+'Cum'].toFixed(1)+unit:''}<br>`;});return s;}};
+      const growth=byYM[y-1]?{yoy,ytd}:null;
+      const extra=opts.sales?salesTipNote(byYM[y],mo,unit,decimals,growth)
+        :growth?`　<span style="color:#8b98a8">同比${formatGrowth(yoy)} · 累计${formatGrowth(ytd)}</span>`:'';
+      const mom=d?.[field+'MoM'];
+      const cumulative=d?.[field+'Cum'];
+      s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(decimals)+unit}${extra}${mom!=null?' · 环比'+formatGrowth(mom):''}${!opts.sales&&cumulative!=null?' · 累计'+cumulative.toFixed(1)+unit:''}<br>`;});return s;}};
     return opt;
   }
   function timeline(defs,unit){
@@ -527,13 +546,13 @@ function chgSpan(p,label,suffix,bold){
       dataZoom:[{type:'inside'},{type:'slider',height:16,bottom:8,borderColor:'#cfe0f5',textStyle:{color:'#5d7aa6'},fillerColor:'rgba(31,111,235,.12)'}],
       series:defs.map(s=>({name:s.name,type:'line',smooth:true,showSymbol:false,connectNulls:false,data:s.data,lineStyle:{width:2.2,color:s.color}}))};
   }
-  mk('pv1',seasonalYoY('nevPv','万辆',false,{yoyField:'nevPvYoY',ytdField:'nevPvYtd'}),dongliCharts);
+  mk('pv1',seasonalYoY('nevPv','万辆',false,{yoyField:'nevPvYoY',ytdField:'nevPvYtd',sales:true}),dongliCharts);
   mk('pv2',seasonal('nevPvPen','%'),dongliCharts);
-  mk('pv3',seasonalYoY('nevWhole','万辆',false,{yoyField:'nevWholeYoY',ytdField:'nevWholeYtd'}),dongliCharts);
+  mk('pv3',seasonalYoY('nevWhole','万辆',false,{yoyField:'nevWholeYoY',ytdField:'nevWholeYtd',sales:true}),dongliCharts);
   mk('pv4',seasonal('nevWholePen','%'),dongliCharts);
-  mk('cv1',seasonalYoY('nevCv','万辆',false,{yoyField:'nevCvYoY',ytdField:'cvYtd'}),dongliCharts);
+  mk('cv1',seasonalYoY('nevCv','万辆',false,{yoyField:'nevCvYoY',ytdField:'cvYtd',sales:true}),dongliCharts);
   mk('cv2',seasonal('cvPen','%',true),dongliCharts);
-  mk('cv3',seasonalYoY('truckSales','万辆',false,{rows:truckRows,decimals:2,ytdField:'truckYtd',strictYtd:true}),dongliCharts);
+  mk('cv3',seasonalYoY('truckSales','万辆',false,{rows:truckRows,decimals:2,ytdField:'truckYtd',strictYtd:true,sales:true}),dongliCharts);
   mk('cv4',seasonal('truckPen','%',false,{rows:truckRows}),dongliCharts);
   mk('bat1',batTL([{name:'纯电乘用车',data:DATA.map(d=>nz(d.batBevPv)),color:'#1f9d55'},{name:'插混乘用车',data:DATA.map(d=>nz(d.batPhevPv)),color:'#8957e5'}],'kWh'),dongliCharts);
   mk('bat2',batTL([{name:'纯电客车',data:DATA.map(d=>nz(d.batBevBus)),color:'#1f6feb'},{name:'纯电专用车',data:DATA.map(d=>nz(d.batBevSpec)),color:'#1f9d55'},{name:'插混客车',data:DATA.map(d=>nz(d.batPhevBus)),color:'#d29922'},{name:'插混专用车',data:DATA.map(d=>nz(d.batPhevSpec)),color:'#f85149'}],'kWh'),dongliCharts);
@@ -554,8 +573,25 @@ function chgSpan(p,label,suffix,bold){
   }
   // eu1: BEV/PHEV 叠柱 + BEV渗透率(右轴)
   const euBevPen=EUROPE.bev.map((b,i)=>{const t=EUROPE.total[i]; return (b!=null&&t)?+(b/t*100).toFixed(1):null;});
+  const euSalesByType={BEV:{},PHEV:{}};
+  EM.forEach((ym,i)=>{
+    const year=ym.slice(0,4),month=Number(ym.slice(5,7));
+    (euSalesByType.BEV[year]||={})[month]=EUROPE.bev[i];
+    (euSalesByType.PHEV[year]||={})[month]=EUROPE.phev[i];
+  });
   mk('eu1',{
-    tooltip:{...baseTip,formatter:ps=>{let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const u=p.seriesName==='BEV渗透率'?'%':'万辆';s+=p.marker+p.seriesName+'：'+(p.value==null?'-':(+p.value).toFixed(1)+u)+'<br>';});return s;}},
+    tooltip:{...salesTip,formatter:ps=>{
+      if(!ps.length)return '';
+      const ym=EM[ps[0].dataIndex];
+      const year=ym.slice(0,4),month=Number(ym.slice(5,7));
+      return ps[0].axisValue+'<br>'+ps.map(p=>{
+        const sales=euSalesByType[p.seriesName];
+        const unit=sales?'万辆':'%';
+        const value=p.value==null?'-':Number(p.value).toFixed(1)+unit;
+        const extra=sales?salesTipNote(sales[year],month,unit):'';
+        return p.marker+p.seriesName+'：'+value+extra+'<br>';
+      }).join('');
+    }},
     legend:{top:0,left:'center',textStyle:{color:'#5d7aa6'},inactiveColor:'#b9c9e2',data:['BEV','PHEV','BEV渗透率']},
     grid:{left:50,right:52,top:48,bottom:54},
     xAxis:{type:'category',data:EM,axisLine:axL,axisLabel:{...axT,hideOverlap:true}},
@@ -575,7 +611,18 @@ function chgSpan(p,label,suffix,bold){
     return {name:y+'年',type:'line',data:arr,connectNulls:false,symbol:'circle',symbolSize:hot?6:4,lineStyle:{width:hot?3.5:1.8,color:eucol[i]},itemStyle:{color:eucol[i]},emphasis:{focus:'series'},z:hot?10:1};
   });
   const euVal={},euIdx={};EM.forEach((m,i)=>{const y=m.slice(0,4),mo=+m.slice(5,7);(euVal[y]=euVal[y]||{})[mo]=EUROPE.total[i];(euIdx[y]=euIdx[y]||{})[mo]=i;});
-  mk('eu2',{color:eucol,tooltip:{...baseTip,formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=p.seriesName.slice(0,-1),pry=String(+y-1);const v=(euVal[y]||{})[mo],i=(euIdx[y]||{})[mo];const yoy=i!=null?EUROPE.yoy[i]:null,ytd=i!=null?EUROPE.ytd[i]:null;const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=(euVal[pry]&&(yoy!=null||ytd!=null))?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(1)}万辆${extra}<br>`;});return s;}},legend:{top:0,right:0,textStyle:{color:'#5d7aa6'},inactiveColor:'#b9c9e2',itemWidth:18,itemHeight:10},grid:{left:50,right:18,top:36,bottom:30},xAxis:{type:'category',data:MONTHS,boundaryGap:false,axisLine:axL,axisLabel:axT},yAxis:{type:'value',scale:true,splitLine:splL,axisLabel:axT},series:eser},dongliCharts);
+  const euSalesTooltip={...salesTip,formatter:ps=>{
+    if(!ps.length)return '';
+    const month=ps[0].dataIndex+1;
+    return ps[0].axisValue+'<br>'+ps.map(p=>{
+      const year=parseInt(p.seriesName),i=euIdx[year]?.[month];
+      const value=euVal[year]?.[month],yoy=EUROPE.yoy[i],ytd=EUROPE.ytd[i];
+      const growth=euVal[year-1]&&(yoy!=null||ytd!=null)?{yoy,ytd}:null;
+      const extra=salesTipNote(euVal[year],month,'万辆',1,growth);
+      return `${p.marker}${p.seriesName}：${value==null?'-':value.toFixed(1)}万辆${extra}<br>`;
+    }).join('');
+  }};
+  mk('eu2',{color:eucol,tooltip:euSalesTooltip,legend:{top:0,right:0,textStyle:{color:'#5d7aa6'},inactiveColor:'#b9c9e2',itemWidth:18,itemHeight:10},grid:{left:50,right:18,top:36,bottom:30},xAxis:{type:'category',data:MONTHS,boundaryGap:false,axisLine:axL,axisLabel:axT},yAxis:{type:'value',scale:true,splitLine:splL,axisLabel:axT},series:eser},dongliCharts);
 
   // —— 美国 & 新兴市场（Marklines）——
   const UM=USEM.months;
@@ -594,7 +641,17 @@ function chgSpan(p,label,suffix,bold){
     const opt=regSeas(vals,unit);
     const ytdArr=regYTD(vals);
     const valByYM={},idxByYM={};UM.forEach((m,i)=>{const y=+m.slice(0,4),mo=+m.slice(5,7);(valByYM[y]=valByYM[y]||{})[mo]=vals[i];(idxByYM[y]=idxByYM[y]||{})[mo]=i;});
-    opt.tooltip={...baseTip,formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=parseInt(p.seriesName);const v=(valByYM[y]||{})[mo],i=(idxByYM[y]||{})[mo];const yoy=(i!=null&&yoyArr)?yoyArr[i]:null,ytd=i!=null?ytdArr[i]:null;const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=(valByYM[y-1]&&(yoy!=null||ytd!=null))?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(1)+unit}${extra}<br>`;});return s;}};
+    opt.tooltip={...salesTip,formatter:ps=>{
+      if(!ps.length)return '';
+      const month=ps[0].dataIndex+1;
+      return ps[0].axisValue+'<br>'+ps.map(p=>{
+        const year=parseInt(p.seriesName),i=idxByYM[year]?.[month];
+        const value=valByYM[year]?.[month],yoy=yoyArr?.[i],ytd=ytdArr[i];
+        const growth=valByYM[year-1]&&(yoy!=null||ytd!=null)?{yoy,ytd}:null;
+        const extra=salesTipNote(valByYM[year],month,unit,1,growth);
+        return `${p.marker}${p.seriesName}：${value==null?'-':value.toFixed(1)+unit}${extra}<br>`;
+      }).join('');
+    }};
     return opt;
   }
   mk('us1',regSeasYoY(USEM.us.sales,'万辆',USEM.us.yoy),dongliCharts);
