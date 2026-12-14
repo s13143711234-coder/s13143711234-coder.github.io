@@ -203,7 +203,7 @@ var _hmt = _hmt || [];
   </div>
   <div class="sec red">四、国内动力电池装车量</div>
   <div class="grid">
-    <div class="card full"><h2>动力电池装车量</h2><div class="ch">单位：GWh · 各年同期对比 · 悬停看当月/累计同比</div><div id="batt" class="chart"></div><div class="src">资料来源：动力电池联盟</div></div>
+    <div class="card full"><h2>动力电池装车量</h2><div class="ch">单位：GWh · 各年同期对比 · 悬停看累计量、当月同比和累计同比</div><div id="batt" class="chart"></div><div class="src">资料来源：动力电池联盟</div></div>
   </div>
   <div class="sec" style="border-color:#2bb0c9">五、中国车企周度订单跟踪</div>
   <div class="grid">
@@ -227,7 +227,7 @@ var _hmt = _hmt || [];
   </div>
   <div class="sec green">九、全球动力电池装机（SNE）</div>
   <div class="grid">
-    <div class="card"><h2>全球装机总量</h2><div class="ch">单位：GWh · 各年同期对比 · 悬停看当月/累计同比</div><div id="sne_total" class="chart"></div><div class="src">资料来源：SNE Research</div></div>
+    <div class="card"><h2>全球装机总量</h2><div class="ch">单位：GWh · 各年同期对比 · 悬停看累计量、当月同比和累计同比</div><div id="sne_total" class="chart"></div><div class="src">资料来源：SNE Research</div></div>
     <div class="card"><h2>厂商装机份额变化</h2><div class="ch">单位：% · 各厂商月度装机份额走势 · 连续时间轴（可框选缩放）</div><div id="sne_share" class="chart"></div><div class="src">资料来源：SNE Research</div></div>
   </div>
   <div class="sec">十、明细数据</div>
@@ -556,7 +556,7 @@ function chgSpan(p,label,suffix,bold){
   mk('cv4',seasonal('truckPen','%',false,{rows:truckRows}),dongliCharts);
   mk('bat1',batTL([{name:'纯电乘用车',data:DATA.map(d=>nz(d.batBevPv)),color:'#1f9d55'},{name:'插混乘用车',data:DATA.map(d=>nz(d.batPhevPv)),color:'#8957e5'}],'kWh'),dongliCharts);
   mk('bat2',batTL([{name:'纯电客车',data:DATA.map(d=>nz(d.batBevBus)),color:'#1f6feb'},{name:'纯电专用车',data:DATA.map(d=>nz(d.batBevSpec)),color:'#1f9d55'},{name:'插混客车',data:DATA.map(d=>nz(d.batPhevBus)),color:'#d29922'},{name:'插混专用车',data:DATA.map(d=>nz(d.batPhevSpec)),color:'#f85149'}],'kWh'),dongliCharts);
-  mk('batt',seasonalYoY('battInstall','GWh'),dongliCharts);
+  mk('batt',seasonalYoY('battInstall','GWh',false,{sales:true}),dongliCharts);
 
   // —— 欧洲新能源车 ——
   const EM=EUROPE.months;
@@ -691,7 +691,32 @@ function chgSpan(p,label,suffix,bold){
     const yrs=Object.keys(byYM).sort(), yl=yrs[yrs.length-1];
     const snePal=['#9aa4b2','#b07aa1','#8957e5','#1f6feb','#5f8bce','#1f9d55','#d29922','#e5484d'];
     const ser=yrs.map((y,i)=>{const arr=new Array(12).fill(null);for(let mo=1;mo<=12;mo++){if(byYM[y][mo]!=null)arr[mo-1]=byYM[y][mo];}const hot=y===yl,col=hot?'#e5484d':snePal[i%snePal.length];return{name:y+'年',type:'line',data:arr,connectNulls:false,symbol:'circle',symbolSize:hot?6:4,lineStyle:{width:hot?3.5:1.8,color:col},itemStyle:{color:col},emphasis:{focus:'series'},z:hot?10:1};});
-    mk('sne_total',{color:snePal,tooltip:{...baseTip,formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=p.seriesName.slice(0,-1),py=String(+y-1);const v=(byYM[y]||{})[mo],pv=(byYM[py]||{})[mo];const yoy=(v!=null&&pv!=null&&pv!==0)?(v-pv)/pv*100:null;let cc=0,pc=0;for(let k=1;k<=mo;k++){if((byYM[y]||{})[k]!=null)cc+=byYM[y][k];if((byYM[py]||{})[k]!=null)pc+=byYM[py][k];}const ytd=pc>0?(cc/pc-1)*100:null;const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=byYM[py]?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(1)+' GWh'}${extra}<br>`;});return s;}},
+    mk('sne_total',{color:snePal,tooltip:{...salesTip,formatter:ps=>{
+      if(!ps.length)return '';
+      const month=ps[0].dataIndex+1;
+      let html=ps[0].axisValue+'<br>';
+      for(const p of ps){
+        const year=parseInt(p.seriesName,10);
+        const current=byYM[year]||{};
+        const prior=byYM[year-1];
+        const value=current[month];
+        const priorValue=prior?.[month];
+        let growth=null;
+        if(prior){
+          const yoy=(value!=null&&priorValue!=null&&priorValue!==0)?(value/priorValue-1)*100:null;
+          let currentTotal=0,priorTotal=0;
+          for(let m=1;m<=month;m++){
+            currentTotal+=current[m]??0;
+            priorTotal+=prior[m]??0;
+          }
+          const ytd=priorTotal>0?(currentTotal/priorTotal-1)*100:null;
+          growth={yoy,ytd};
+        }
+        const extra=salesTipNote(current,month,' GWh',1,growth);
+        html+=`${p.marker}${p.seriesName}：${value==null?'-':value.toFixed(1)+' GWh'}${extra}<br>`;
+      }
+      return html;
+    }},
       legend:{top:0,right:0,type:'scroll',textStyle:{color:'#5d7aa6',fontSize:11},inactiveColor:'#b9c9e2',itemWidth:16,itemHeight:9},
       grid:{left:50,right:18,top:36,bottom:30},
       xAxis:{type:'category',data:MONTHS,boundaryGap:false,axisLine:axL,axisLabel:axT},
