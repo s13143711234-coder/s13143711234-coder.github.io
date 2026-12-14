@@ -41,6 +41,7 @@
   .kpi .chg{font-size:12px;margin-top:6px}
   .up{color:#e5484d}.down{color:#1f9d55}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(500px,1fr));gap:18px;margin-top:12px}
+  @media(min-width:1200px){.grid.commercial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 8px;box-shadow:0 4px 16px rgba(31,111,235,.07)}
   .card h2{font-size:16px;font-weight:600;margin-bottom:2px}
   .card .ch{color:var(--sub);font-size:12.5px;margin-bottom:10px}
@@ -188,10 +189,12 @@ var _hmt = _hmt || [];
     <div class="card"><h2>批发销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="pv3" class="chart"></div><div class="src" style="color:#8b98a8">注：批发=零售+出口+经销商库存增量</div><div class="src">资料来源：乘联会</div></div>
     <div class="card"><h2>批发渗透率</h2><div class="ch">单位：% · 各年同期对比</div><div id="pv4" class="chart"></div><div class="src">资料来源：乘联会</div></div>
   </div>
-  <div class="sec">二、国内新能源商用车</div>
-  <div class="grid">
-    <div class="card"><h2>销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="cv1" class="chart"></div><div class="src">资料来源：中汽协</div></div>
-    <div class="card"><h2>渗透率（测算）</h2><div class="ch">单位：% · 新能源商用车÷商用车总量 · 各年同期对比</div><div id="cv2" class="chart"></div><div class="src">资料来源：中汽协</div></div>
+  <div class="sec" id="commercial-vehicles">二、国内新能源商用车</div>
+  <div class="grid commercial-grid">
+    <div class="card"><h2>商用车销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="cv1" class="chart"></div><div class="src">资料来源：中汽协</div></div>
+    <div class="card"><h2>商用车渗透率</h2><div class="ch">单位：% · 新能源商用车÷商用车总量 · 各年同期对比</div><div id="cv2" class="chart"></div><div class="src">资料来源：中汽协</div></div>
+    <div class="card"><h2>重卡销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="cv3" class="chart"></div><div class="src">资料来源：第一商用车网</div></div>
+    <div class="card"><h2>重卡渗透率</h2><div class="ch">单位：% · 新能源重卡÷重卡总销量 · 各年同期对比</div><div id="cv4" class="chart"></div><div class="src">资料来源：第一商用车网</div></div>
   </div>
   <div class="sec gold">三、国内单车平均带电量</div>
   <div class="grid">
@@ -435,10 +438,40 @@ function chgSpan(p,label,suffix,bold){
   const cum={}; DATA.forEach(d=>{cum[d.year]=(cum[d.year]||0)+d.nevCv; d._cvCum=cum[d.year];});
   DATA.forEach(d=>{const p=DATA.find(x=>x.year===d.year-1&&x.month===d.month); d.cvYtd=(d.nevCv!=null&&p&&p._cvCum>0)?+((d._cvCum/p._cvCum-1)*100).toFixed(1):null;});
 
-  function seasonal(field,unit,zeroNull){
+  // 第一商用车网：新能源重卡年内累计销量、重卡总销量当月值（辆，1–12月）。
+  const truckCumulative={
+    2023:[1439,2631,4519,6795,8694,11500,13900,16800,19900,23400,28000,34200],
+    2024:[3623,5648,11000,15500,20700,27700,34300,40600,48500,56800,66800,82000],
+    2025:[7085,15300,30300,46100,61200,79200,95900,113700,137800,157900,185800,231100],
+    2026:[16100,23500,43900,71800,102600,140000,166500,193300,226400,261700,null,null]
+  };
+  const truckTotalMonthly={
+    2023:[48700,77200,115400,83100,77400,86500,61300,71200,85700,81100,71100,52100],
+    2024:[96900,59800,115800,82300,78200,71400,58300,62500,57700,66400,68500,84200],
+    2025:[72200,81400,111500,87700,88900,97900,84900,91600,105600,106200,113200,102700],
+    2026:[105400,73600,138900,117000,109500,116600,84000,86000,98700,89400,null,null]
+  };
+  const truckRows=Object.entries(truckCumulative).flatMap(([yearKey,cumulative])=>{
+    const year=Number(yearKey);
+    return cumulative.flatMap((current,index)=>{
+      const previous=index===0?0:cumulative[index-1];
+      if(current==null||previous==null||current<previous)return [];
+      const sales=current-previous;
+      const total=truckTotalMonthly[year]?.[index];
+      const previousYear=truckCumulative[year-1]?.[index];
+      return [{
+        year,month:index+1,truckSales:sales/10000,
+        truckPen:total>0?sales/total*100:null,
+        truckYtd:previousYear>0?(current/previousYear-1)*100:null
+      }];
+    });
+  });
+
+  function seasonal(field,unit,zeroNull,opts={}){
+    const rows=opts.rows||DATA;
     const series=years.map((y,i)=>{
       const arr=new Array(12).fill(null);
-      DATA.filter(d=>d.year===y).forEach(d=>{let v=d[field];if(zeroNull)v=nz(v);arr[d.month-1]=v;});
+      rows.filter(d=>d.year===y).forEach(d=>{let v=d[field];if(zeroNull)v=nz(v);arr[d.month-1]=v;});
       const hot=y===latestYear;
       return {name:y+'年',type:'line',data:arr,connectNulls:false,symbol:'circle',symbolSize:hot?6:4,
         lineStyle:{width:hot?3.5:1.8,color:palette[i%palette.length]},itemStyle:{color:palette[i%palette.length]},emphasis:{focus:'series'},z:hot?10:1};
@@ -447,19 +480,21 @@ function chgSpan(p,label,suffix,bold){
       legend:{top:0,right:0,textStyle:{color:'#5d7aa6'},inactiveColor:'#b9c9e2',itemWidth:18,itemHeight:10},
       grid:{left:50,right:18,top:36,bottom:30},
       xAxis:{type:'category',data:MONTHS,boundaryGap:false,axisLine:axL,axisLabel:axT},
-      yAxis:{type:'value',scale:true,splitLine:splL,axisLabel:axT},series};
+      yAxis:{type:'value',scale:true,splitLine:splL,axisLabel:axT},
+      series:opts.rows?series.filter(s=>s.data.some(v=>v!=null)):series};
   }
   function seasonalYoY(field,unit,zeroNull,opts){
     opts=opts||{};
-    const opt=seasonal(field,unit,zeroNull);
-    const byYM={},rec={};DATA.forEach(d=>{(byYM[d.year]=byYM[d.year]||{})[d.month]=zeroNull?nz(d[field]):d[field];(rec[d.year]=rec[d.year]||{})[d.month]=d;});
+    const opt=seasonal(field,unit,zeroNull,opts);
+    const rows=opts.rows||DATA;
+    const byYM={},rec={};rows.forEach(d=>{(byYM[d.year]=byYM[d.year]||{})[d.month]=zeroNull?nz(d[field]):d[field];(rec[d.year]=rec[d.year]||{})[d.month]=d;});
     opt.tooltip={...baseTip,formatter:ps=>{if(!ps.length)return'';const mo=ps[0].dataIndex+1;let s=ps[0].axisValue+'<br>';ps.forEach(p=>{const y=parseInt(p.seriesName);const v=(byYM[y]||{})[mo],d=(rec[y]||{})[mo];
       let yoy,ytd;
       if(opts.yoyField&&d&&d[opts.yoyField]!=null){ yoy=d[opts.yoyField]; }
       else { const pv=(byYM[y-1]||{})[mo]; yoy=(v!=null&&pv!=null&&pv!==0)?(v-pv)/pv*100:null; }
-      if(opts.ytdField){ ytd=d?nz(d[opts.ytdField]):null; }
-      if(!opts.ytdField||ytd==null){ let cc=0,pc=0;for(let m=1;m<=mo;m++){if((byYM[y]||{})[m]!=null)cc+=byYM[y][m];if((byYM[y-1]||{})[m]!=null)pc+=byYM[y-1][m];}ytd=pc>0?(cc/pc-1)*100:null; }
-      const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=byYM[y-1]?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(1)+unit}${extra}${d&&d[field+'MoM']!=null?' · 环比'+f(d[field+'MoM']):''}${d&&d[field+'Cum']!=null?' · 累计'+d[field+'Cum'].toFixed(1)+unit:''}<br>`;});return s;}};
+      if(opts.ytdField){ ytd=opts.strictYtd?d?.[opts.ytdField]:(d?nz(d[opts.ytdField]):null); }
+      if(!opts.ytdField||(!opts.strictYtd&&ytd==null)){ let cc=0,pc=0;for(let m=1;m<=mo;m++){if((byYM[y]||{})[m]!=null)cc+=byYM[y][m];if((byYM[y-1]||{})[m]!=null)pc+=byYM[y-1][m];}ytd=pc>0?(cc/pc-1)*100:null; }
+      const f=x=>x==null?'-':((x>=0?'+':'')+x.toFixed(1)+'%');const extra=byYM[y-1]?`　<span style="color:#8b98a8">同比${f(yoy)} · 累计${f(ytd)}</span>`:'';s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(opts.decimals??1)+unit}${extra}${d&&d[field+'MoM']!=null?' · 环比'+f(d[field+'MoM']):''}${d&&d[field+'Cum']!=null?' · 累计'+d[field+'Cum'].toFixed(1)+unit:''}<br>`;});return s;}};
     return opt;
   }
   function timeline(defs,unit){
@@ -498,6 +533,8 @@ function chgSpan(p,label,suffix,bold){
   mk('pv4',seasonal('nevWholePen','%'),dongliCharts);
   mk('cv1',seasonalYoY('nevCv','万辆',false,{yoyField:'nevCvYoY',ytdField:'cvYtd'}),dongliCharts);
   mk('cv2',seasonal('cvPen','%',true),dongliCharts);
+  mk('cv3',seasonalYoY('truckSales','万辆',false,{rows:truckRows,decimals:2,ytdField:'truckYtd',strictYtd:true}),dongliCharts);
+  mk('cv4',seasonal('truckPen','%',false,{rows:truckRows}),dongliCharts);
   mk('bat1',batTL([{name:'纯电乘用车',data:DATA.map(d=>nz(d.batBevPv)),color:'#1f9d55'},{name:'插混乘用车',data:DATA.map(d=>nz(d.batPhevPv)),color:'#8957e5'}],'kWh'),dongliCharts);
   mk('bat2',batTL([{name:'纯电客车',data:DATA.map(d=>nz(d.batBevBus)),color:'#1f6feb'},{name:'纯电专用车',data:DATA.map(d=>nz(d.batBevSpec)),color:'#1f9d55'},{name:'插混客车',data:DATA.map(d=>nz(d.batPhevBus)),color:'#d29922'},{name:'插混专用车',data:DATA.map(d=>nz(d.batPhevSpec)),color:'#f85149'}],'kWh'),dongliCharts);
   mk('batt',seasonalYoY('battInstall','GWh'),dongliCharts);
