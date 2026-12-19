@@ -113,6 +113,8 @@ button.card:hover, button.card[aria-pressed="true"], a.card:hover { border-color
 .nutrition-goals .nutrient-meter { margin-top: 2px; }
 .nutrition-goals .nutrient-basis { margin-top: 1px; }
 .nutrition-goals .nutrient-basis strong { font-size: .77rem; }
+.nutrition-summary { display: grid; gap: 11px; min-width: 0; }
+.nutrient-samples { grid-column: 1 / -1; color: var(--muted); font-size: .72rem; }
 .pending-nutrition { margin-top: 11px; padding: 0 14px 6px; }
 .pending-nutrition > summary { display: flex; align-items: center; gap: 7px; min-height: 35px; font-size: .88rem; font-weight: 650; list-style: none; }
 .pending-nutrition > summary::-webkit-details-marker { display: none; }
@@ -1973,7 +1975,7 @@ td { overflow-wrap: anywhere; }
   }
 
   function nutrientGrid(nutrients, showGoals) {
-    return el("dl", "nutrition-grid", ...nutrients.map(({ code, name, unit, value }) => {
+    return el("dl", "nutrition-grid", ...nutrients.map(({ code, name, unit, value, sampleLabel }) => {
       const cell = el("div", "nutrient", el("dt", "", name),
         el("dd", "", el("strong", "", nutrientValue(value, unit)), el("small", "", unit)));
       if (!showGoals) return cell;
@@ -1996,6 +1998,7 @@ td { overflow-wrap: anywhere; }
       const basis = el("p", "nutrient-basis", el("span", "", goal.threshold + " " + referenceAmount(goal.value, unit)),
         el("strong", "", percentLabel));
       cell.append(progress, basis);
+      if (sampleLabel) cell.append(el("p", "nutrient-samples", sampleLabel));
       return cell;
     }));
   }
@@ -2026,6 +2029,21 @@ td { overflow-wrap: anywhere; }
       el("summary", "", "β-葡聚糖", icon("chevron")), nutrientGrid([nutrient], showGoals));
   }
 
+  function nutritionGoalCards(measured) {
+    const withTargets = new Map(nutritionSections.map((section) => [section, []]));
+    let betaGlucan = measured.get(betaGlucanCode);
+    for (const [code, goal] of Object.entries(nutritionTargets)) {
+      const item = measured.get(code) || { code, name: goal.label, unit: goal.unit, value: null };
+      if (code === betaGlucanCode) betaGlucan = item;
+      else withTargets.get(nutrientSection(code)).push(item);
+    }
+    const groups = [...withTargets].filter(([, items]) => items.length).map(([label, items]) =>
+      el("div", "nutrition-group", el("h3", "", label), nutrientGrid(items, true)));
+    const cards = groups.length ? [el("div", "nutrition-goals", ...groups)] : [];
+    if (betaGlucan) cards.push(betaGlucanDetails(betaGlucan, true));
+    return cards;
+  }
+
   function dailyNutritionPanel() {
     const date = nutritionPanelDate;
     const title = !date || date === yesterday ? "昨日营养摄入" : "最近完整日营养摄入";
@@ -2035,17 +2053,7 @@ td { overflow-wrap: anywhere; }
     const panel = el("section", "panel nutrition-today", header);
     if (!groups.length) return panel;
     const measured = new Map(groups.flatMap(({ nutrients }) => nutrients.map((item) => [item.code, item])));
-    const withTargets = new Map(nutritionSections.map((section) => [section, []]));
-    let betaGlucan = measured.get(betaGlucanCode);
-    for (const [code, goal] of Object.entries(nutritionTargets)) {
-      const item = measured.get(code) || { code, name: goal.label, unit: goal.unit, value: null };
-      if (code === betaGlucanCode) betaGlucan = item;
-      else withTargets.get(nutrientSection(code)).push(item);
-    }
-    const goalGroups = [...withTargets].filter(([, items]) => items.length).map(([label, items]) =>
-      el("div", "nutrition-group", el("h3", "", label), nutrientGrid(items, true)));
-    if (goalGroups.length) panel.append(el("div", "nutrition-goals", ...goalGroups));
-    if (betaGlucan) panel.append(betaGlucanDetails(betaGlucan, true));
+    panel.append(...nutritionGoalCards(measured));
     const other = groups.map(({ label, nutrients }) => ({
       label, nutrients: nutrients.filter(({ code }) => code !== betaGlucanCode && !Object.hasOwn(nutritionTargets, code)),
     })).filter(({ nutrients }) => nutrients.length);
@@ -2057,6 +2065,43 @@ td { overflow-wrap: anywhere; }
           el("h3", "", label), nutrientGrid(nutrients, false)))));
     }
     return panel;
+  }
+
+  function averageNutrient(days, code) {
+    if (code === "饱和脂肪供能比") {
+      const pairs = days.map((day) => [day.get("饱和脂肪_g")?.value, day.get("热量_kcal")?.value])
+        .filter(([fat, energy]) => Number.isFinite(fat) && Number.isFinite(energy) && energy > 0);
+      const fat = pairs.reduce((total, [grams]) => total + grams, 0);
+      const energy = pairs.reduce((total, [, kcal]) => total + kcal, 0);
+      return { value: pairs.length ? fat * 9 / energy * 100 : null, count: pairs.length };
+    }
+    const values = days.map((day) => day.get(code)?.value).filter(Number.isFinite);
+    return { value: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
+      count: values.length };
+  }
+
+  function weeklyNutritionPanel() {
+    const startDay = day(data.cutoff) - 7;
+    const start = iso(startDay);
+    const dates = Array.from({ length: 7 }, (_, offset) => iso(startDay + offset));
+    const days = dates.filter((date) => completeNutrition(date) && data.nutritionByDate?.[date]?.length)
+      .map((date) => new Map(data.nutritionByDate[date].flatMap(({ nutrients }) => nutrients.map((item) => [item.code, item]))));
+    const subtitle = shortDate(start) + "–" + shortDate(yesterday) + " · 日均 · " + days.length + "/7 天有完整记录";
+    const panel = el("section", "panel nutrition-weekly", el("div", "panel-head", el("div", "",
+      el("h2", "", "过去 7 天营养摄入"), el("p", "subtitle", subtitle))));
+    if (!days.length) return panel;
+    const averages = new Map(Object.entries(nutritionTargets).map(([code, goal]) => {
+      const sample = days.find((day) => day.has(code))?.get(code);
+      const { value, count } = averageNutrient(days, code);
+      return [code, { code, name: sample?.name || goal.label, unit: sample?.unit || goal.unit, value,
+        sampleLabel: count < days.length ? count + " 天有值" : "" }];
+    }));
+    panel.append(...nutritionGoalCards(averages));
+    return panel;
+  }
+
+  function nutritionSummary() {
+    return el("div", "nutrition-summary", dailyNutritionPanel(), weeklyNutritionPanel());
   }
 
   function pendingNutrition() {
@@ -2533,13 +2578,13 @@ td { overflow-wrap: anywhere; }
     const view = state.route === "overview" ? overviewTrends() : state.route === "nutrition" ? nutritionTrends() : dailyChart(group);
     if (group.cards.length) content.append(renderCards(group));
     if (state.route === "overview") {
-      const nutrition = dailyNutritionPanel();
+      const nutrition = nutritionSummary();
       const records = dailyRecords();
       nutrition.classList.add("summary-goals");
       records.classList.add("summary-records");
       content.append(el("div", "content-grid overview-grid summary-grid", view.panel, nutrition, records));
     } else if (state.route === "nutrition") {
-      content.append(el("div", "content-grid overview-grid", view.panel, dailyNutritionPanel()));
+      content.append(el("div", "content-grid overview-grid", view.panel, nutritionSummary()));
     } else if (state.route === "body") {
       content.append(el("div", "content-grid", view.panel, bodyInsight()));
     } else {
