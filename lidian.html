@@ -194,7 +194,7 @@ var _hmt = _hmt || [];
   <div class="grid commercial-grid">
     <div class="card"><h2>商用车销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="cv1" class="chart"></div><div class="src">资料来源：中汽协</div></div>
     <div class="card"><h2>商用车渗透率</h2><div class="ch">单位：% · 新能源商用车÷商用车总量 · 各年同期对比</div><div id="cv2" class="chart"></div><div class="src">资料来源：中汽协</div></div>
-    <div class="card"><h2>重卡销量</h2><div class="ch">单位：万辆 · 各年同期对比 · 悬停看当月/累计同比</div><div id="cv3" class="chart"></div><div class="src">资料来源：第一商用车网</div></div>
+    <div class="card"><h2>重卡销量</h2><div class="ch">单位：万辆 · 国内终端交强险实销 · 各年同期对比</div><div id="cv3" class="chart"></div><div class="src">资料来源：<a href="https://chejiahao.m.autohome.com.cn/pingan/chejiahao/detailinfo/27106203" target="_blank" rel="noopener">第一商用车网</a></div></div>
     <div class="card"><h2>重卡渗透率</h2><div class="ch">单位：% · 国内终端交强险实销 · 各年同期对比</div><div id="cv4" class="chart"></div><div class="src">资料来源：<a href="https://chejiahao.m.autohome.com.cn/pingan/chejiahao/detailinfo/27106203" target="_blank" rel="noopener">第一商用车网</a> · 不含出口和军车</div></div>
   </div>
   <div class="sec gold">三、国内单车平均带电量</div>
@@ -437,12 +437,14 @@ function chgSpan(p,label,suffix,bold){
   const xc=DATA.map(d=>d.ym);
   const salesTip={...baseTip,extraCssText:'max-width:100%;white-space:normal;'};
   const formatGrowth=v=>v==null?'-':(v>=0?'+':'')+v.toFixed(1)+'%';
-  function salesTipNote(monthly,month,unit,decimals=1,growth=null){
-    let cumulative=0;
-    for(let m=1;m<=month;m++){
-      const value=monthly?.[m];
-      if(!Number.isFinite(value)){cumulative=null;break;}
-      cumulative+=value;
+  function salesTipNote(monthly,month,unit,decimals=1,growth=null,cumulative=null){
+    if(cumulative==null){
+      cumulative=0;
+      for(let m=1;m<=month;m++){
+        const value=monthly?.[m];
+        if(!Number.isFinite(value)){cumulative=null;break;}
+        cumulative+=value;
+      }
     }
     const parts=['累计'+(cumulative==null?'—':cumulative.toFixed(decimals)+unit)];
     if(growth)parts.push('同比'+formatGrowth(growth.yoy),'累计同比'+formatGrowth(growth.ytd));
@@ -457,18 +459,24 @@ function chgSpan(p,label,suffix,bold){
     2023:[1439,2631,4519,6795,8694,11500,13900,16800,19900,23400,28000,34200],
     2024:[3623,5648,11000,15500,20700,27700,34300,40600,48500,56800,66800,82000],
     2025:[7085,15300,30300,46100,61200,79200,95900,113700,137800,157900,185800,231100],
-    2026:[16100,23500,43900,71800,102600,140000,166500,193300,226400,261700,null,null]
+    2026:[16100,23500,43900,71800,102600,140000,166500,193300,226400,261700,316900,null]
+  };
+  // 当月销量与增速采用同期月报公布值，避免已取整的累计数差分产生偏差。
+  const truckMonthlyReports={
+    '2026-11':{truckSales:5.53,truckYoY:98,truckYtd:71}
   };
   const truckRows=Object.entries(truckCumulative).flatMap(([yearKey,cumulative])=>{
     const year=Number(yearKey);
     return cumulative.flatMap((current,index)=>{
       const previous=index===0?0:cumulative[index-1];
       if(current==null||previous==null||current<previous)return [];
-      const sales=current-previous;
+      const month=index+1;
+      const report=truckMonthlyReports[year+'-'+String(month).padStart(2,'0')];
       const previousYear=truckCumulative[year-1]?.[index];
       return [{
-        year,month:index+1,truckSales:sales/10000,
-        truckYtd:previousYear>0?(current/previousYear-1)*100:null
+        year,month,truckSales:(current-previous)/10000,truckSalesCum:current/10000,
+        truckYtd:previousYear>0?(current/previousYear-1)*100:null,
+        ...report
       }];
     });
   });
@@ -515,10 +523,10 @@ function chgSpan(p,label,suffix,bold){
       if(opts.ytdField){ ytd=opts.strictYtd?d?.[opts.ytdField]:(d?nz(d[opts.ytdField]):null); }
       if(!opts.ytdField||(!opts.strictYtd&&ytd==null)){ let cc=0,pc=0;for(let m=1;m<=mo;m++){if((byYM[y]||{})[m]!=null)cc+=byYM[y][m];if((byYM[y-1]||{})[m]!=null)pc+=byYM[y-1][m];}ytd=pc>0?(cc/pc-1)*100:null; }
       const growth=byYM[y-1]?{yoy,ytd}:null;
-      const extra=opts.sales?salesTipNote(byYM[y],mo,unit,decimals,growth)
+      const cumulative=d?.[field+'Cum'];
+      const extra=opts.sales?salesTipNote(byYM[y],mo,unit,decimals,growth,cumulative)
         :growth?`　<span style="color:#8b98a8">同比${formatGrowth(yoy)} · 累计${formatGrowth(ytd)}</span>`:'';
       const mom=d?.[field+'MoM'];
-      const cumulative=d?.[field+'Cum'];
       s+=`${p.marker}${p.seriesName}：${v==null?'-':v.toFixed(decimals)+unit}${extra}${mom!=null?' · 环比'+formatGrowth(mom):''}${!opts.sales&&cumulative!=null?' · 累计'+cumulative.toFixed(1)+unit:''}<br>`;});return s;}};
     return opt;
   }
@@ -558,7 +566,7 @@ function chgSpan(p,label,suffix,bold){
   mk('pv4',seasonal('nevWholePen','%'),dongliCharts);
   mk('cv1',seasonalYoY('nevCv','万辆',false,{yoyField:'nevCvYoY',ytdField:'cvYtd',sales:true}),dongliCharts);
   mk('cv2',seasonal('cvPen','%',true),dongliCharts);
-  mk('cv3',seasonalYoY('truckSales','万辆',false,{rows:truckRows,decimals:2,ytdField:'truckYtd',strictYtd:true,sales:true}),dongliCharts);
+  mk('cv3',seasonalYoY('truckSales','万辆',false,{rows:truckRows,decimals:2,yoyField:'truckYoY',ytdField:'truckYtd',strictYtd:true,sales:true}),dongliCharts);
   mk('cv4',seasonal('truckPen','%',false,{rows:truckPenetrationRows,decimals:2}),dongliCharts);
   mk('bat1',batTL([{name:'纯电乘用车',data:DATA.map(d=>nz(d.batBevPv)),color:'#1f9d55'},{name:'插混乘用车',data:DATA.map(d=>nz(d.batPhevPv)),color:'#8957e5'}],'kWh'),dongliCharts);
   mk('bat2',batTL([{name:'纯电客车',data:DATA.map(d=>nz(d.batBevBus)),color:'#1f6feb'},{name:'纯电专用车',data:DATA.map(d=>nz(d.batBevSpec)),color:'#1f9d55'},{name:'插混客车',data:DATA.map(d=>nz(d.batPhevBus)),color:'#d29922'},{name:'插混专用车',data:DATA.map(d=>nz(d.batPhevSpec)),color:'#f85149'}],'kWh'),dongliCharts);
