@@ -594,14 +594,9 @@ td { overflow-wrap: anywhere; }
 .structure-history-row div { border-radius: 4px; height: 6px; background: #e6edf5; }
 .structure-history-row i { display: block; height: 100%; border-radius: 4px; background: #5a83a8; }
 
-    .nutrition-only .recorded-food-structure { margin-top: 11px; }
-    .nutrition-only .nutrition-today > .nutrition-grid + .nutrition-goals { margin-top: 6px; }
+    .nutrition-only .recorded-food-structure > .nutrition-grid { margin-inline: 0; }
     .nutrition-only .nutrition-trend-chart .chart-host:has(.health-chart-empty) { height: 66px; }
     .nutrition-only .diet-body-single { grid-template-columns: minmax(0, 1fr); }
-    @media (max-width: 960px) {
-      .nutrition-only .overview-grid { grid-template-columns: minmax(0, 1fr); }
-      .nutrition-only .nutrition-summary { order: -1; }
-    }
   </style>
 </head>
 <body class="web-dashboard nutrition-only">
@@ -1818,11 +1813,13 @@ td { overflow-wrap: anywhere; }
   const mostRecentNutrition = eligible("intake").at(-1)?.date;
   const mostRecentActivity = eligible("steps").at(-1)?.date;
   const nutritionPanelDate = eligible("intake").findLast((point) => point.date < data.cutoff)?.date;
+  const completedNutritionDates = nutritionOnly ? Object.keys(data.nutritionByDate || {})
+    .filter((date) => completeNutrition(date) && data.nutritionByDate[date].length).sort().reverse() : [];
   const cutoffMeals = data.meals.filter((meal) => meal.date === data.cutoff);
   const cutoffMealLabel = cutoffMeals.length === 1 ? cutoffMeals[0].type : "";
   const workbookLabel = data.sourceFile || ("个人健康数据库" + (data.version ? " " + data.version : ""));
   const trendRanges = [7, 14, 30];
-  const state = { route: "overview", days: 7, chartByRoute: {}, dietDate: "", mealDate: "", nutritionDate: data.cutoff,
+  const state = { route: "overview", days: 7, chartByRoute: {}, dietDate: "", mealDate: "", nutritionDate: completedNutritionDates[0],
     nutritionMetrics: {}, exam: defaultExam?.key || examGroups.keys().next().value, report: latestReport };
   const chartViews = [];
   const nutritionCharts = nutritionTrendItems();
@@ -1992,14 +1989,12 @@ td { overflow-wrap: anywhere; }
 
   function dailyNutritionPanel() {
     const date = nutritionOnly ? state.nutritionDate : nutritionPanelDate;
-    const title = nutritionOnly ? "每日营养摄入" : !date || date === yesterday ? "昨日营养摄入" : "最近完整日营养摄入";
-    const allGroups = data.nutritionByDate?.[date] || [];
-    const groups = nutritionOnly ? allGroups.filter((group) => group.label !== "食物结构") : allGroups;
-    const status = nutritionOnly ? (completeNutrition(date) ? "已确认的完整日" : "已报累计 · 未结算") : "按已记录的估算值计算";
+    const title = date === yesterday || (!nutritionOnly && !date) ? "昨日营养摄入"
+      : nutritionOnly && date && date !== completedNutritionDates[0] ? "历史日营养摄入" : "最近完整日营养摄入";
     const header = el("div", "panel-head", el("div", "", el("h2", "", title),
-      el("p", "subtitle", date ? date + " · " + status : "暂无可用的完整日营养记录")));
-    if (nutritionOnly) {
-      const options = Object.keys(data.nutritionByDate).sort().reverse().map((day) => labOption(day, day));
+      el("p", "subtitle", date ? date + " · 按已记录的估算值计算" : "暂无可用的完整日营养记录")));
+    if (completedNutritionDates.length > 1) {
+      const options = completedNutritionDates.map((day) => labOption(day, day));
       header.append(labSelect("daily-nutrition-date", "选择营养日期", date, options, (value) => {
         state.nutritionDate = value;
         state.mealDate = value;
@@ -2007,36 +2002,37 @@ td { overflow-wrap: anywhere; }
         $("daily-nutrition-date")?.focus({ preventScroll: true });
       }));
     }
-    const panel = el("section", "panel nutrition-today", header);
-    if (!groups.length) return panel;
+    return el("section", "panel nutrition-today", header, ...nutritionReport(date));
+  }
+
+  function nutritionReport(date) {
+    const groups = (data.nutritionByDate?.[date] || []).filter(({ label }) => !nutritionOnly || label !== "食物结构");
+    if (!groups.length) return [];
     const measured = new Map(groups.flatMap(({ nutrients }) => nutrients.map((item) => [item.code, item])));
-    if (nutritionOnly) {
-      const totals = ["热量_kcal", "蛋白质_g", "脂肪_g", "碳水_g"].map((code) => measured.get(code)).filter(Boolean);
-      if (totals.length) panel.append(nutrientGrid(totals, false));
-    }
-    panel.append(...nutritionGoalCards(measured));
+    const cards = nutritionGoalCards(measured);
     const other = groups.map(({ label, nutrients }) => ({
       label, nutrients: nutrients.filter(({ code }) => code !== betaGlucanCode && !Object.hasOwn(nutritionTargets, code)),
     })).filter(({ nutrients }) => nutrients.length);
     if (other.length) {
       const count = other.reduce((sum, { nutrients }) => sum + nutrients.length, 0);
-      panel.append(el("details", "nutrition-extra",
+      cards.push(el("details", "nutrition-extra",
         el("summary", "", "未设目标的营养素（" + count + " 项）", icon("chevron")),
         ...other.map(({ label, nutrients }) => el("div", "nutrition-group",
           el("h3", "", label), nutrientGrid(nutrients, false)))));
     }
-    return panel;
+    return cards;
   }
 
   function recordedFoodStructure() {
-    const items = data.nutritionByDate[state.nutritionDate]?.find(({ label }) => label === "食物结构")?.nutrients || [];
+    const date = state.nutritionDate || data.cutoff;
+    const items = data.nutritionByDate[date]?.find(({ label }) => label === "食物结构")?.nutrients || [];
     if (!items.length) return null;
     const targets = data.foodReferences || {};
     const targeted = items.filter(({ code }) => Object.hasOwn(targets, code));
     const other = items.filter(({ code }) => !Object.hasOwn(targets, code));
-    const panel = el("section", "panel recorded-food-structure",
-      el("div", "panel-head", el("div", "", el("h2", "", "食物结构"),
-        el("p", "subtitle", state.nutritionDate + " · 按食材可食量估算，主食保留熟重口径"))));
+    const panel = el("section", "panel diet-structure recorded-food-structure",
+      el("div", "structure-head", el("div", "", el("h2", "", "膳食结构分析"),
+        el("p", "subtitle", date + " · 按食材可食量估算，主食保留熟重口径"))));
     if (targeted.length) panel.append(nutrientGrid(targeted, true, targets));
     if (other.length) panel.append(nutrientGrid(other, false));
     return panel;
@@ -2084,6 +2080,13 @@ td { overflow-wrap: anywhere; }
     const [main, ...otherGroups] = data.nutritionByDate?.[data.cutoff] || data.dailyNutrition || [];
     if (!main || completeNutrition(data.cutoff)) return null;
     const title = data.cutoff + " · " + cutoffMeals.length + " 条餐次" + (cutoffMealLabel ? "（" + cutoffMealLabel + "）" : "");
+    if (nutritionOnly) {
+      const panel = el("details", "panel pending-nutrition",
+        el("summary", "", "待确认的当日摄入", el("span", "", shortDate(data.cutoff)), icon("chevron")),
+        el("p", "subtitle", title + " · 已报累计"), ...nutritionReport(data.cutoff));
+      panel.open = completedNutritionDates.length === 0;
+      return panel;
+    }
     const otherNutrients = otherGroups.flatMap(({ nutrients }) => nutrients);
     const items = main.nutrients.concat(otherNutrients.filter(({ code }) => code === "碘_μg"));
     const betaGlucan = otherNutrients.find(({ code }) => code === betaGlucanCode);
@@ -2236,6 +2239,11 @@ td { overflow-wrap: anywhere; }
     }
     for (const key of groups.nutrition.chart) {
       if (!targeted.has(key)) sections.get(key === "calcium" ? "矿物质" : "基础营养").push({ key, series: chartSeries(key) });
+    }
+    if (nutritionOnly) {
+      const order = ["intake", "protein", "fat", "satFat", "fiber", "dietScore", "carbs"];
+      const rank = new Map(order.map((key, index) => [key, index]));
+      sections.get("基础营养").sort((a, b) => (rank.get(a.key) ?? order.length) - (rank.get(b.key) ?? order.length));
     }
     return sections;
   }
@@ -2420,7 +2428,8 @@ td { overflow-wrap: anywhere; }
       option.value = date;
       return option;
     }));
-    select.value = byDate.includes(state.mealDate) ? state.mealDate : byDate[0] || "";
+    const defaultDate = state.mealDate || state.nutritionDate;
+    select.value = byDate.includes(defaultDate) ? defaultDate : byDate[0] || "";
     const field = el("label", "field", select, icon("chevron"));
     function renderMeals() {
       const rows = data.meals.filter((meal) => meal.date === select.value);
@@ -2592,7 +2601,7 @@ td { overflow-wrap: anywhere; }
     if (state.route !== "overview") content.append(dailyRecords());
     if (state.route === "nutrition") {
       content.append(meals());
-      const pending = nutritionOnly ? null : pendingNutrition();
+      const pending = pendingNutrition();
       if (pending) content.append(pending);
     }
     if (state.route === "activity") content.append(workouts());
